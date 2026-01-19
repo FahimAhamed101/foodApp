@@ -6,6 +6,14 @@ export interface User {
   avatar?: string;
   restaurantName?: string;
 }
+export interface Category {
+  id: string;
+  name: string;
+  image: string;
+  description?: string;
+  itemCount: number;
+  isActive: boolean;
+}
 export interface Product {
   id: string;
   name: string;
@@ -14,6 +22,8 @@ export interface Product {
   originalPrice?: number;
   image: string;
   category: string;
+  categoryId: string;
+  calories: number;
   rating: number;
   reviewsCount: number;
   status: 'available' | 'sold-out' | 'low-stock';
@@ -21,6 +31,7 @@ export interface Product {
   pickupTimeStart: string;
   pickupTimeEnd: string;
   soldCount?: number;
+  isAvailable: boolean;
 }
 export interface Order {
   id: string;
@@ -29,7 +40,7 @@ export interface Order {
   customerPhone?: string;
   customerEmail?: string;
   date: string;
-  status: 'pending' | 'approved' | 'ready' | 'completed' | 'cancelled';
+  status: 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
   items: OrderItem[];
   subtotal: number;
   tax: number;

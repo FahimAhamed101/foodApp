@@ -1,196 +1,331 @@
-import React, { useState } from 'react';
-import { Star, Flag, MessageCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import {
+  Star, Flag, MessageCircle,
+  Calendar, Search,
+  CheckCircle2
+} from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Rating } from '../components/ui/Rating';
 import { Modal } from '../components/ui/Modal';
+import { Dropdown } from '../components/ui/Dropdown';
 import { mockReviews } from '../utils/mockData';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-const ratingStats = [{
-  stars: 5,
-  count: 120
-}, {
-  stars: 4,
-  count: 80
-}, {
-  stars: 3,
-  count: 40
-}, {
-  stars: 2,
-  count: 10
-}, {
-  stars: 1,
-  count: 5
-}];
-const reviewTrends = [{
-  month: 'Jan',
-  positive: 45,
-  negative: 5
-}, {
-  month: 'Feb',
-  positive: 52,
-  negative: 3
-}, {
-  month: 'Mar',
-  positive: 48,
-  negative: 8
-}, {
-  month: 'Apr',
-  positive: 61,
-  negative: 2
-}, {
-  month: 'May',
-  positive: 55,
-  negative: 4
-}, {
-  month: 'Jun',
-  positive: 67,
-  negative: 3
-}];
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip,
+  ResponsiveContainer
+} from 'recharts';
+
+const frequencyOptions = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'custom', label: 'Custom Range' },
+];
+
 export function Reviews() {
+  const [filter, setFilter] = useState('monthly');
+  const [dateRange, setDateRange] = useState({ start: '', end: '' });
+  const [showCalendar, setShowCalendar] = useState(false);
   const [replyModalOpen, setReplyModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState<any>(null);
-  return <div className="space-y-6">
-      {/* Top Stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="p-6">
-          <h3 className="font-bold text-gray-900 mb-4">Overall Rating</h3>
-          <div className="flex items-end gap-4 mb-6">
-            <span className="text-5xl font-bold text-gray-900">4.7</span>
-            <div className="mb-1">
-              <Rating value={4.7} />
-              <p className="text-sm text-gray-500 mt-1">Based on 350 reviews</p>
-            </div>
-          </div>
-          <div className="space-y-2">
-            {ratingStats.map(stat => <div key={stat.stars} className="flex items-center gap-3 text-sm">
-                <span className="w-3 font-medium">{stat.stars}</span>
-                <Star className="h-3 w-3 text-yellow-400 fill-yellow-400" />
-                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-yellow-400 rounded-full" style={{
-                width: `${stat.count / 255 * 100}%`
-              }} />
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Dynamic values based on filter
+  const stats = useMemo(() => {
+    const multipliers: Record<string, number> = { daily: 0.1, weekly: 0.3, monthly: 1, yearly: 12, custom: 1 };
+    const m = multipliers[filter] || 1;
+
+    return {
+      average: 4.7,
+      totalCount: Math.round(350 * m),
+      positiveRate: 92,
+      responseRate: 85,
+      ratingDist: [
+        { stars: 5, count: Math.round(120 * m) },
+        { stars: 4, count: Math.round(80 * m) },
+        { stars: 3, count: Math.round(40 * m) },
+        { stars: 2, count: Math.round(10 * m) },
+        { stars: 1, count: Math.round(5 * m) },
+      ]
+    };
+  }, [filter]);
+
+  const trendData = useMemo(() => {
+    const labels = filter === 'weekly' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] :
+      filter === 'daily' ? ['12am', '4am', '8am', '12pm', '4pm', '8pm'] :
+        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+
+    return labels.map(label => ({
+      name: label,
+      positive: Math.floor(Math.random() * 50) + 20,
+      negative: Math.floor(Math.random() * 10),
+    }));
+  }, [filter]);
+
+  const handleFilterChange = (val: string) => {
+    setFilter(val);
+    if (val === 'custom') setShowCalendar(true);
+    else setShowCalendar(false);
+  };
+
+  return (
+    <div className="space-y-8 pb-12">
+      {/* Page Header & Filters */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Customer Reviews</h1>
+          <p className="text-gray-500 font-medium">Monitor your restaurant's reputation and engage with diners</p>
+        </div>
+
+        <div className="flex items-center gap-3 relative">
+          <Dropdown
+            options={frequencyOptions}
+            value={filter}
+            onChange={handleFilterChange}
+            className="w-48"
+          />
+
+          {showCalendar && (
+            <div className="absolute top-full right-0 mt-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300">
+              <Card className="p-4 border-none shadow-2xl bg-white/95 backdrop-blur-xl ring-1 ring-black/5 w-80">
+                <div className="flex items-center gap-2 mb-4 text-primary font-black uppercase tracking-widest text-xs">
+                  <Calendar className="h-4 w-4" />
+                  Select Date Range
                 </div>
-                <span className="w-8 text-right text-gray-500">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-400 uppercase">From</label>
+                    <input
+                      type="date"
+                      className="w-full bg-gray-50 border-none rounded-xl text-sm p-2 focus:ring-2 focus:ring-primary/20"
+                      value={dateRange.start}
+                      onChange={e => setDateRange(prev => ({ ...prev, start: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-400 uppercase">To</label>
+                    <input
+                      type="date"
+                      className="w-full bg-gray-50 border-none rounded-xl text-sm p-2 focus:ring-2 focus:ring-primary/20"
+                      value={dateRange.end}
+                      onChange={e => setDateRange(prev => ({ ...prev, end: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <Button
+                  className="w-full mt-4 rounded-xl font-black tracking-tight h-10"
+                  size="sm"
+                  onClick={() => setShowCalendar(false)}
+                >
+                  Apply Range
+                </Button>
+              </Card>
+            </div>
+          )}
+        </div>
+      </div>
+
+
+      {/* Main Stats Comparison */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <Card className="p-8 border-none shadow-xl shadow-gray-200/50 h-full">
+          <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-8">Rating Distribution</h3>
+          <div className="space-y-6">
+            {stats.ratingDist.map(stat => (
+              <div key={stat.stars} className="flex items-center gap-4 group">
+                <span className="w-4 text-xs font-black text-gray-400">{stat.stars}</span>
+                <Star className={`h-4 w-4 ${stat.stars >= 4 ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200 fill-gray-200'}`} />
+                <div className="flex-1 h-3 bg-gray-50 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-1000 ${stat.stars === 5 ? 'bg-primary' : stat.stars === 4 ? 'bg-orange-400' : 'bg-gray-300'
+                      }`}
+                    style={{ width: `${(stat.count / Math.max(...stats.ratingDist.map(d => d.count))) * 100}%` }}
+                  />
+                </div>
+                <span className="text-xs font-black text-gray-900 w-10 text-right">
                   {stat.count}
                 </span>
-              </div>)}
+              </div>
+            ))}
           </div>
         </Card>
 
-        <Card className="p-6 lg:col-span-2">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-gray-900">Review Statistics</h3>
-            <div className="flex gap-4 text-sm">
+        <Card className="p-8 lg:col-span-2 border-none shadow-xl shadow-gray-200/50">
+          <div className="flex justify-between items-center mb-10">
+            <div>
+              <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest">Sentiments Trend</h3>
+              <p className="text-gray-400 text-xs font-medium mt-1">Review volume comparison</p>
+            </div>
+            <div className="flex items-center gap-6">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-green-500" />
-                <span>Positive</span>
+                <div className="w-3 h-3 rounded-full bg-primary" />
+                <span className="text-xs font-black text-gray-500 uppercase">Positive</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-500" />
-                <span>Negative</span>
+                <div className="w-3 h-3 rounded-full bg-gray-200" />
+                <span className="text-xs font-black text-gray-500 uppercase">Negative</span>
               </div>
             </div>
           </div>
-          <div className="h-64">
+
+          <div className="h-[280px] -ml-6">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={reviewTrends}>
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{
-                fill: '#6B7280'
-              }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{
-                fill: '#6B7280'
-              }} />
-                <Tooltip cursor={{
-                fill: 'transparent'
-              }} />
-                <Bar dataKey="positive" fill="#10B981" radius={[4, 4, 0, 0]} barSize={20} />
-                <Bar dataKey="negative" fill="#EF4444" radius={[4, 4, 0, 0]} barSize={20} />
+              <BarChart data={trendData} barGap={8}>
+                <XAxis
+                  dataKey="name"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#9CA3AF', fontSize: 10, fontWeight: 800 }}
+                  dy={10}
+                />
+                <YAxis hide />
+                <Tooltip
+                  cursor={{ fill: '#F9FAFB' }}
+                  contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                />
+                <Bar
+                  dataKey="positive"
+                  fill="#FF7E00"
+                  radius={[8, 8, 8, 8]}
+                  barSize={12}
+                />
+                <Bar
+                  dataKey="negative"
+                  fill="#E5E7EB"
+                  radius={[8, 8, 8, 8]}
+                  barSize={12}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
       </div>
 
+      {/* Control Bar: Search */}
+      <div className="relative mt-12">
+        <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-gray-400" />
+        <input
+          type="text"
+          placeholder="Search reviews by customer name or dish..."
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          className="w-full bg-white border border-gray-100 rounded-[30px] py-6 pl-16 pr-8 text-sm font-bold shadow-sm focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all pr-32"
+        />
+        <div className="absolute right-6 top-1/2 -translate-y-1/2 flex items-center gap-3">
+          <div className="h-10 w-px bg-gray-100 mx-2" />
+          <span className="text-[10px] font-black text-gray-300 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 italic">Central Filter</span>
+        </div>
+      </div>
+
       {/* Reviews List */}
-      <div className="space-y-4">
-        {mockReviews.map(review => <Card key={review.id} className="p-6">
-            <div className="flex gap-4">
-              <img src={review.customerAvatar} alt="" className="h-12 w-12 rounded-full" />
+      <div className="space-y-6 mt-8">
+        {mockReviews.filter(r =>
+          r.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          r.productName.toLowerCase().includes(searchQuery.toLowerCase())
+        ).map(review => (
+          <Card key={review.id} className="p-8 border-none shadow-xl shadow-gray-200/30 hover:shadow-gray-300/50 transition-all duration-300 group">
+            <div className="flex flex-col sm:flex-row gap-6">
+              <img src={review.customerAvatar} alt="" className="h-16 w-16 rounded-2xl object-cover ring-4 ring-gray-50 shadow-sm" />
               <div className="flex-1">
-                <div className="flex justify-between items-start">
+                <div className="flex justify-between items-start mb-4">
                   <div>
-                    <h4 className="font-bold text-gray-900">
+                    <h4 className="text-xl font-bold text-gray-900 group-hover:text-primary transition-colors">
                       {review.customerName}
                     </h4>
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-3 mt-1.5">
                       <Rating value={review.rating} size="sm" />
-                      <span className="text-sm text-gray-500">
-                        • {review.date}
+                      <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                        {review.date}
                       </span>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" className="text-gray-400 hover:text-red-500">
-                    <Flag className="h-4 w-4" />
+                  <Button variant="ghost" size="icon" className="text-gray-300 hover:text-red-500 rounded-xl hover:bg-red-50">
+                    <Flag className="h-5 w-5" />
                   </Button>
                 </div>
 
-                <div className="mt-3 flex gap-4">
-                  <div className="flex-1">
-                    <p className="text-gray-600 text-sm leading-relaxed">
-                      {review.comment}
-                    </p>
+                <div className="space-y-6">
+                  <p className="text-gray-600 font-medium leading-relaxed italic">
+                    "{review.comment}"
+                  </p>
 
-                    {/* Reviewed Item */}
-                    <div className="mt-3 flex items-center gap-3 p-3 bg-gray-50 rounded-lg w-fit">
-                      <img src={review.productImage} alt="" className="h-8 w-8 rounded object-cover" />
-                      <span className="text-sm font-medium text-gray-900">
-                        {review.productName}
-                      </span>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex items-center gap-3 p-2 pr-4 bg-gray-50 rounded-2xl ring-1 ring-gray-100 group-hover:ring-orange-100 transition-all">
+                      <img src={review.productImage} alt="" className="h-10 w-10 rounded-xl object-cover shadow-sm" />
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest line-height-1">Purchased</span>
+                        <span className="text-sm font-black text-gray-900">{review.productName}</span>
+                      </div>
                     </div>
-
-                    {/* Reply Section */}
-                    {review.reply ? <div className="mt-4 pl-4 border-l-2 border-primary">
-                        <p className="text-xs font-bold text-primary mb-1">
-                          Response from Owner
-                        </p>
-                        <p className="text-sm text-gray-600">{review.reply}</p>
-                      </div> : <div className="mt-4 flex gap-3">
-                        <Button size="sm" variant="outline" onClick={() => {
-                    setSelectedReview(review);
-                    setReplyModalOpen(true);
-                  }}>
-                          <MessageCircle className="h-4 w-4 mr-2" />
-                          Reply
-                        </Button>
-                      </div>}
                   </div>
+
+                  {review.reply ? (
+                    <div className="bg-primary/5 p-6 rounded-3xl border border-primary/10 relative overflow-hidden">
+                      <div className="absolute top-0 right-0 p-2 opacity-5">
+                        <MessageCircle className="h-12 w-12 text-primary" />
+                      </div>
+                      <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Official Response
+                      </p>
+                      <p className="text-sm text-gray-700 font-medium leading-relaxed">{review.reply}</p>
+                    </div>
+                  ) : (
+                    <div className="pt-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="rounded-xl border border-gray-100 hover:bg-primary/10 hover:border-primary/20 text-primary font-bold px-5"
+                        onClick={() => {
+                          setSelectedReview(review);
+                          setReplyModalOpen(true);
+                        }}
+                      >
+                        <MessageCircle className="h-4 w-4 mr-2" />
+                        Post a Public Reply
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-          </Card>)}
+          </Card>
+        ))}
       </div>
 
       {/* Reply Modal */}
-      <Modal isOpen={replyModalOpen} onClose={() => setReplyModalOpen(false)} title="Reply to Review" footer={<>
-            <Button variant="ghost" onClick={() => setReplyModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => setReplyModalOpen(false)}>Post Reply</Button>
-          </>}>
-        <div className="space-y-4">
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <p className="text-sm text-gray-600 italic">
+      <Modal isOpen={replyModalOpen} onClose={() => setReplyModalOpen(false)} title="Personalize Your Response">
+        <div className="space-y-6 py-4">
+          <div className="bg-gray-50 p-6 rounded-3xl border border-gray-100 italic relative">
+            <div className="absolute top-2 left-2 opacity-10">
+              <Star className="h-8 w-8 text-primary" />
+            </div>
+            <p className="text-sm text-gray-600 font-medium leading-relaxed">
               "{selectedReview?.comment}"
             </p>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Your Reply
+
+          <div className="space-y-2">
+            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">
+              Your Professional Response
             </label>
-            <textarea className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:ring-2 focus:ring-primary focus:border-primary h-32 resize-none" placeholder="Write your response..." />
+            <textarea
+              className="w-full rounded-3xl border border-gray-200 p-5 text-sm font-medium focus:ring-4 focus:ring-primary/10 focus:border-primary h-40 resize-none transition-all"
+              placeholder="e.g. Dear customer, we are thrilled you enjoyed the..."
+            />
+          </div>
+
+          <div className="flex gap-4 pt-4">
+            <Button variant="outline" className="flex-1 h-12 rounded-2xl font-bold" onClick={() => setReplyModalOpen(false)}>
+              Discard
+            </Button>
+            <Button className="flex-1 h-12 rounded-2xl font-black shadow-lg shadow-primary/30" onClick={() => setReplyModalOpen(false)}>
+              Submit Reply
+            </Button>
           </div>
         </div>
       </Modal>
-    </div>;
+    </div>
+  );
 }

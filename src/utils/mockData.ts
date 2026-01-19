@@ -1,4 +1,56 @@
-import { Product, Order, Review, Conversation, Transaction } from '../types';
+import { Product, Order, Review, Conversation, Category } from '../types';
+
+export const mockCategories: Category[] = [
+  {
+    id: '1',
+    name: 'Pizza',
+    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500&auto=format&fit=crop&q=60',
+    description: 'Authentic Italian pizzas with fresh toppings.',
+    itemCount: 12,
+    isActive: true
+  },
+  {
+    id: '2',
+    name: 'Seafood',
+    image: 'https://images.unsplash.com/photo-1551248429-40975aa4de74?w=500&auto=format&fit=crop&q=60',
+    description: 'Fresh catch from the ocean.',
+    itemCount: 8,
+    isActive: true
+  },
+  {
+    id: '3',
+    name: 'Chicken',
+    image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=500&auto=format&fit=crop&q=60',
+    description: 'Grilled and fried chicken delights.',
+    itemCount: 15,
+    isActive: true
+  },
+  {
+    id: '4',
+    name: 'Salad',
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500&auto=format&fit=crop&q=60',
+    description: 'Healthy and fresh seasonal salads.',
+    itemCount: 10,
+    isActive: true
+  },
+  {
+    id: '5',
+    name: 'Dessert',
+    image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476d?w=500&auto=format&fit=crop&q=60',
+    description: 'Sweet treats and decadent desserts.',
+    itemCount: 5,
+    isActive: true
+  },
+  {
+    id: '6',
+    name: 'Burger',
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60',
+    description: 'Classic and gourmet burgers.',
+    itemCount: 8,
+    isActive: true
+  }
+];
+
 export const mockProducts: Product[] = [{
   id: '1',
   name: 'Smokey Supreme Pizza',
@@ -7,13 +59,16 @@ export const mockProducts: Product[] = [{
   originalPrice: 12.0,
   image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500&auto=format&fit=crop&q=60',
   category: 'Pizza',
+  categoryId: '1',
+  calories: 850,
   rating: 4.5,
   reviewsCount: 350,
   status: 'available',
   quantity: 12,
   pickupTimeStart: '18:00',
   pickupTimeEnd: '20:00',
-  soldCount: 1240
+  soldCount: 1240,
+  isAvailable: true
 }, {
   id: '2',
   name: 'Grilled Salmon',
@@ -22,73 +77,88 @@ export const mockProducts: Product[] = [{
   originalPrice: 22.0,
   image: 'https://images.unsplash.com/photo-1467003909585-2f8a7270028d?w=500&auto=format&fit=crop&q=60',
   category: 'Seafood',
+  categoryId: '2',
+  calories: 450,
   rating: 4.7,
   reviewsCount: 218,
   status: 'available',
   quantity: 8,
   pickupTimeStart: '17:00',
   pickupTimeEnd: '19:00',
-  soldCount: 850
+  soldCount: 850,
+  isAvailable: true
 }, {
   id: '3',
   name: 'Grilled Chicken Delight',
   description: 'Tender chicken breast grilled to perfection with herbs.',
-  price: 4.5,
+  price: 5.99,
   originalPrice: 18.0,
   image: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=500&auto=format&fit=crop&q=60',
   category: 'Chicken',
+  categoryId: '3',
+  calories: 520,
   rating: 4.8,
   reviewsCount: 420,
   status: 'low-stock',
   quantity: 3,
   pickupTimeStart: '12:00',
   pickupTimeEnd: '14:00',
-  soldCount: 1500
+  soldCount: 1500,
+  isAvailable: true
 }, {
   id: '4',
   name: 'Fiery Shrimp Salad',
   description: 'Spicy shrimp on a bed of fresh greens and vegetables.',
-  price: 5.5,
+  price: 5.99,
   originalPrice: 14.0,
   image: 'https://images.unsplash.com/photo-1551248429-40975aa4de74?w=500&auto=format&fit=crop&q=60',
   category: 'Salad',
+  categoryId: '4',
+  calories: 320,
   rating: 4.4,
   reviewsCount: 180,
   status: 'available',
   quantity: 15,
   pickupTimeStart: '11:00',
   pickupTimeEnd: '13:00',
-  soldCount: 620
+  soldCount: 620,
+  isAvailable: true
 }, {
   id: '5',
   name: 'Chocolate Lava Cake',
   description: 'Decadent chocolate cake with a molten center.',
-  price: 3.99,
+  price: 5.99,
   originalPrice: 8.0,
   image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476d?w=500&auto=format&fit=crop&q=60',
   category: 'Dessert',
+  categoryId: '5',
+  calories: 450,
   rating: 4.9,
   reviewsCount: 560,
-  status: 'sold-out',
-  quantity: 0,
+  status: 'available',
+  quantity: 10,
   pickupTimeStart: '14:00',
   pickupTimeEnd: '21:00',
-  soldCount: 2100
+  soldCount: 2100,
+  isAvailable: true
 }, {
   id: '6',
   name: 'Classic Cheeseburger',
   description: 'Juicy beef patty with cheddar cheese, lettuce, and tomato.',
-  price: 4.99,
+  price: 5.99,
   originalPrice: 10.0,
   image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60',
   category: 'Burger',
+  categoryId: '6',
+  calories: 780,
   rating: 4.6,
   reviewsCount: 890,
   status: 'available',
   quantity: 20,
   pickupTimeStart: '11:00',
   pickupTimeEnd: '20:00',
-  soldCount: 3500
+  soldCount: 3500,
+  isAvailable: true
 }];
 export const mockOrders: Order[] = [{
   id: 'ORD-3523',
@@ -101,22 +171,22 @@ export const mockOrders: Order[] = [{
   items: [{
     id: '1',
     productId: '1',
-    name: 'Classic Italian Penne',
-    price: 18.0,
+    name: 'Smokey Supreme Pizza',
+    price: 5.99,
     quantity: 1,
     image: mockProducts[0].image
   }, {
     id: '2',
     productId: '4',
-    name: 'Caesar Salad',
-    price: 8.0,
+    name: 'Fiery Shrimp Salad',
+    price: 5.99,
     quantity: 1,
     image: mockProducts[3].image
   }],
-  subtotal: 26.0,
-  tax: 2.1,
+  subtotal: 11.98,
+  tax: 1.2,
   platformFee: 0.5,
-  total: 28.6,
+  total: 13.68,
   pickupTime: 'Today, 6:00 PM',
   paymentStatus: 'paid'
 }, {
@@ -130,24 +200,46 @@ export const mockOrders: Order[] = [{
   items: [{
     id: '3',
     productId: '2',
-    name: 'Pepperoni Pizza',
-    price: 12.0,
+    name: 'Grilled Salmon',
+    price: 5.99,
     quantity: 2,
     image: mockProducts[1].image
   }, {
     id: '4',
     productId: '5',
-    name: 'Garlic Bread',
-    price: 5.0,
+    name: 'Chocolate Lava Cake',
+    price: 5.99,
     quantity: 1,
     image: mockProducts[4].image
   }],
-  subtotal: 29.0,
-  tax: 2.5,
+  subtotal: 17.97,
+  tax: 1.5,
   platformFee: 0.5,
-  total: 32.0,
+  total: 19.97,
   pickupTime: 'Today, 5:30 PM',
   paymentStatus: 'failed'
+}, {
+  id: 'ORD-3526',
+  customerName: 'Eve Taylor',
+  customerAvatar: 'https://i.pravatar.cc/150?u=eve',
+  customerPhone: '+1 (555) 789-0123',
+  customerEmail: 'eve@example.com',
+  date: 'Oct 21, 2023, 10:30 AM',
+  status: 'preparing',
+  items: [{
+    id: '7',
+    productId: '1',
+    name: 'Smokey Supreme Pizza',
+    price: 5.99,
+    quantity: 1,
+    image: mockProducts[0].image
+  }],
+  subtotal: 5.99,
+  tax: 0.6,
+  platformFee: 0.5,
+  total: 7.09,
+  pickupTime: 'Today, 12:00 PM',
+  paymentStatus: 'paid'
 }, {
   id: 'ORD-3525',
   customerName: 'Dana White',
@@ -159,22 +251,22 @@ export const mockOrders: Order[] = [{
   items: [{
     id: '5',
     productId: '3',
-    name: 'Salmon Sushi Roll',
-    price: 10.0,
+    name: 'Grilled Chicken Delight',
+    price: 5.99,
     quantity: 3,
     image: mockProducts[2].image
   }, {
     id: '6',
     productId: '6',
-    name: 'Edamame',
-    price: 6.0,
+    name: 'Classic Cheeseburger',
+    price: 5.99,
     quantity: 1,
     image: mockProducts[5].image
   }],
-  subtotal: 36.0,
-  tax: 3.0,
+  subtotal: 23.96,
+  tax: 2.0,
   platformFee: 0.5,
-  total: 39.5,
+  total: 26.46,
   pickupTime: 'Tomorrow, 12:00 PM',
   paymentStatus: 'paid'
 }];
