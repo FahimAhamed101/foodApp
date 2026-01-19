@@ -233,7 +233,7 @@ export function OrderDetail() {
 
           {/* Status Timeline */}
           <Card className="p-8 border-orange-100">
-            <h3 className="font-black text-gray-900 mb-8 border-b border-gray-100 pb-4">Order Status Timeline</h3>
+            <h3 className="font-black text-gray-900 mb-8 border-b border-gray-100 pb-4">Order Status</h3>
             <div className="relative space-y-8">
               {order.status === 'cancelled' ? (
                 <div className="flex items-center gap-4 p-4 bg-red-50 rounded-xl border border-red-100">
@@ -302,10 +302,10 @@ export function OrderDetail() {
           </Card>
 
           <Card className="p-8 border-none shadow-xl shadow-gray-200/50 rounded-[32px] bg-white overflow-hidden relative">
-            <h3 className="font-black text-gray-900 mb-8 border-b border-gray-50 pb-4 tracking-tight uppercase text-[10px] tracking-widest text-gray-400">Operational Actions</h3>
+            <h3 className="font-black text-gray-900 mb-8 border-b border-gray-50 pb-4 tracking-tight uppercase text-[10px] tracking-widest text-gray-400">Actions</h3>
             <div className="space-y-4">
               <div className="p-6 bg-orange-50/50 rounded-[28px] border-2 border-orange-100 mb-6">
-                <p className="text-[10px] uppercase font-black text-orange-600 tracking-widest mb-4">Command Center</p>
+                <p className="text-[10px] uppercase font-black text-orange-600 tracking-widest mb-4">Update Status</p>
                 <div className="grid grid-cols-1 gap-3">
                   <Button
                     variant={order.status === 'preparing' ? 'primary' : 'outline'}
@@ -386,7 +386,7 @@ export function OrderDetail() {
               <div className="mx-auto h-20 w-20 bg-red-50 rounded-[30px] flex items-center justify-center mb-6 shadow-lg shadow-red-100">
                 <XCircle className="h-10 w-10 text-red-600" />
               </div>
-              <h2 className="text-2xl font-black text-gray-900 tracking-tight">Abort Order Protocol?</h2>
+              <h2 className="text-2xl font-black text-gray-900 tracking-tight">Cancel this order?</h2>
               <p className="text-gray-500 font-medium mt-4 leading-relaxed">
                 Are you sure you want to cancel order <span className="text-gray-900 font-black">#{order.id}</span>? This action will immediately notify the client and halt all processes.
               </p>
@@ -396,14 +396,14 @@ export function OrderDetail() {
                   className="flex-1 h-14 rounded-2xl font-black uppercase tracking-widest text-[10px]"
                   onClick={() => setShowCancelModal(false)}
                 >
-                  Hold Protocol
+                  Go Back
                 </Button>
                 <Button
                   variant="destructive"
                   className="flex-1 h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-red-200"
                   onClick={confirmCancel}
                 >
-                  Abort Mission
+                  Cancel Order
                 </Button>
               </div>
             </div>

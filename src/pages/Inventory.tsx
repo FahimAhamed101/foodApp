@@ -152,7 +152,7 @@ export function Inventory() {
                       <span className={`text-xl font-black tracking-tight transition-colors ${cat.isActive ? 'text-gray-900 group-hover:text-primary' : 'text-gray-400'}`}>
                         {cat.name}
                       </span>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Sustainability Category</p>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Category Type</p>
                     </div>
                   </div>
                 </td>
@@ -327,14 +327,24 @@ export function Inventory() {
                   defaultValue={editingItem?.calories}
                   placeholder="e.g. 500"
                 />
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Product Description</label>
+                  <textarea
+                    defaultValue={editingItem?.description}
+                    placeholder="Enter detailed product description..."
+                    rows={3}
+                    className="w-full bg-gray-50/50 border border-gray-100 rounded-3xl py-5 px-6 text-sm font-bold focus:bg-white focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all outline-none resize-none"
+                  />
+                </div>
                 <div className="p-6 bg-orange-50/50 rounded-[32px] border-2 border-orange-100">
-                  <p className="text-[10px] uppercase font-black text-orange-600 tracking-[0.2em] mb-4">Pricing Dynamics</p>
+                  <p className="text-[10px] uppercase font-black text-orange-600 tracking-[0.2em] mb-4">Pricing</p>
                   <div className="flex justify-between items-center mb-3">
                     <span className="text-sm font-bold text-gray-500">Base Revenue</span>
                     <span className="font-black text-gray-900 tracking-tighter text-lg">${FIXED_PRICE}</span>
                   </div>
                   <div className="flex justify-between items-center mb-3">
-                    <span className="text-sm font-bold text-gray-500">Platform Eco-Fee</span>
+                    <span className="text-sm font-bold text-gray-500">Service Fee</span>
                     <span className="font-black text-gray-900 tracking-tighter text-lg">${SERVICE_FEE}</span>
                   </div>
                   <div className="flex justify-between items-center pt-4 mt-4 border-t border-orange-200">
@@ -348,8 +358,8 @@ export function Inventory() {
           </div>
 
           <div className="flex gap-4 pt-8 border-t border-gray-50">
-            <Button variant="outline" className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px]" onClick={() => setIsModalOpen(false)}>Abort</Button>
-            <Button className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20">Commit Changes</Button>
+            <Button variant="outline" className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px]" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20">Save Changes</Button>
           </div>
         </div>
       </Modal>

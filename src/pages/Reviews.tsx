@@ -30,6 +30,7 @@ export function Reviews() {
   const [replyModalOpen, setReplyModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRating, setSelectedRating] = useState<number | null>(null);
 
   // Dynamic values based on filter
   const stats = useMemo(() => {
@@ -210,20 +211,51 @@ export function Reviews() {
           placeholder="Search reviews by customer name or dish..."
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          className="w-full bg-white border border-gray-100 rounded-[30px] py-6 pl-16 pr-8 text-sm font-bold shadow-sm focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all pr-32"
+          className="w-full bg-white border border-gray-100 rounded-[30px] py-6 pl-16 pr-8 text-sm font-bold shadow-sm focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all"
         />
-        <div className="absolute right-6 top-1/2 -translate-y-1/2 flex items-center gap-3">
-          <div className="h-10 w-px bg-gray-100 mx-2" />
-          <span className="text-[10px] font-black text-gray-300 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 italic">Central Filter</span>
-        </div>
+      </div>
+
+      {/* Rating Filter Buttons */}
+      <div className="flex flex-wrap items-center gap-4 mt-8 animate-in fade-in slide-in-from-left-4 duration-700">
+        <button
+          onClick={() => setSelectedRating(null)}
+          className={`px-6 py-3.5 rounded-[20px] text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${selectedRating === null
+            ? 'bg-primary text-white shadow-xl shadow-primary/30 scale-105'
+            : 'bg-white text-gray-400 border border-gray-100 hover:border-primary/20 hover:text-primary shadow-sm'
+            }`}
+        >
+          All Reviews
+        </button>
+        {[5, 4, 3, 2, 1].map((stars) => {
+          const count = stats.ratingDist.find(d => d.stars === stars)?.count || 0;
+          return (
+            <button
+              key={stars}
+              onClick={() => setSelectedRating(stars)}
+              className={`flex items-center gap-3 px-6 py-3.5 rounded-[22px] text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 group ${selectedRating === stars
+                ? 'bg-primary text-white shadow-xl shadow-primary/30 scale-105'
+                : 'bg-white text-gray-400 border border-gray-100 hover:border-primary/20 hover:text-primary shadow-sm'
+                }`}
+            >
+              <div className="flex items-center gap-1">
+                {stars} <Star className={`h-3 w-3 ${selectedRating === stars ? 'fill-white' : 'fill-gray-300 group-hover:fill-primary/50'}`} />
+              </div>
+              <span className={`px-2 py-0.5 rounded-lg text-[9px] ${selectedRating === stars ? 'bg-white/20 text-white' : 'bg-gray-50 text-gray-400'}`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Reviews List */}
-      <div className="space-y-6 mt-8">
-        {mockReviews.filter(r =>
-          r.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          r.productName.toLowerCase().includes(searchQuery.toLowerCase())
-        ).map(review => (
+      <div className="space-y-6 mt-10">
+        {mockReviews.filter(r => {
+          const matchesSearch = r.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            r.productName.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchesRating = selectedRating === null || r.rating === selectedRating;
+          return matchesSearch && matchesRating;
+        }).map(review => (
           <Card key={review.id} className="p-8 border-none shadow-xl shadow-gray-200/30 hover:shadow-gray-300/50 transition-all duration-300 group">
             <div className="flex flex-col sm:flex-row gap-6">
               <img src={review.customerAvatar} alt="" className="h-16 w-16 rounded-2xl object-cover ring-4 ring-gray-50 shadow-sm" />

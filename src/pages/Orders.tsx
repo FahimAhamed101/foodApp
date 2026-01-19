@@ -38,8 +38,8 @@ export function Orders() {
       {/* Header & Functional Search */}
       <div className="flex flex-col lg:flex-row justify-between items-end gap-6">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Orders Control</h1>
-          <p className="text-sm text-gray-500 font-medium italic mt-1">Manage and track your restaurant logistics</p>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Manage Orders</h1>
+          <p className="text-sm text-gray-500 font-medium mt-1">Manage and track your restaurant orders</p>
         </div>
 
         <div className="flex-1 w-full max-w-2xl relative">
@@ -53,7 +53,6 @@ export function Orders() {
           />
           <div className="absolute right-6 top-1/2 -translate-y-1/2 flex items-center gap-3">
             <div className="h-10 w-px bg-gray-100 mx-2" />
-            <span className="text-[10px] font-black text-gray-300 uppercase tracking-widest bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 italic">Global Search</span>
           </div>
         </div>
       </div>
@@ -126,7 +125,7 @@ export function Orders() {
                     <p className="text-xs font-bold text-gray-600 line-clamp-1 max-w-[200px]">
                       {order.items.map(item => item.name).join(', ')}
                     </p>
-                    <p className="text-[10px] text-primary font-black mt-1 uppercase tracking-widest">{order.items.length} Elements Ordered</p>
+                    <p className="text-[10px] text-primary font-black mt-1 uppercase tracking-widest">{order.items.length} Items Ordered</p>
                   </td>
                   <td className="px-8 py-6">
                     <p className="text-sm font-black text-gray-900 tracking-tight">${order.total.toFixed(2)}</p>
@@ -160,14 +159,14 @@ export function Orders() {
                     <div className="mb-6 inline-flex p-8 bg-gray-50 rounded-[40px] text-gray-200">
                       <ShoppingBag className="h-16 w-16" />
                     </div>
-                    <h4 className="text-2xl font-black text-gray-900 tracking-tight text-center">Protocol Integrity Intact</h4>
-                    <p className="text-gray-400 font-bold mt-2">No data fits the current situational parameters.</p>
+                    <h4 className="text-2xl font-black text-gray-900 tracking-tight text-center">No Orders Found</h4>
+                    <p className="text-gray-400 font-bold mt-2">Try adjusting your filters or search query.</p>
                     <Button
                       variant="outline"
                       className="mt-10 rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px]"
                       onClick={() => { setActiveTab('All'); setSearchQuery(''); }}
                     >
-                      Reset Intel Map
+                      Clear Filters
                     </Button>
                   </td>
                 </tr>

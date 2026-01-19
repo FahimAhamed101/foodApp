@@ -133,7 +133,7 @@ export function Dashboard() {
 
       {/* Analytics & Popular Items */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="p-8 lg:col-span-2 min-h-[450px] border-none shadow-xl shadow-gray-200/50 flex flex-col">
+        <Card className="p-6 lg:col-span-2 h-[400px] border-none shadow-xl shadow-gray-200/50 flex flex-col">
           <div className="flex items-center justify-between mb-8">
             <h3 className="text-xl font-black text-gray-900 tracking-tight">Revenue Analytics</h3>
           </div>
@@ -153,11 +153,11 @@ export function Dashboard() {
           </div>
         </Card>
 
-        <Card className="p-8 border-none shadow-xl shadow-gray-200/50 flex flex-col h-full">
-          <h3 className="text-xl font-black text-gray-900 tracking-tight mb-8">Popular Dishes</h3>
-          <div className="flex-1 space-y-6">
-            {mockProducts.slice(0, 6).map(product => (
-              <div key={product.id} className="flex items-center gap-4 group cursor-pointer hover:bg-orange-50/50 p-3 -mx-3 rounded-2xl transition-all">
+        <Card className="p-6 border-none shadow-xl shadow-gray-200/50 flex flex-col h-[400px]">
+          <h3 className="text-xl font-black text-gray-900 tracking-tight mb-5">Popular Three Dishes</h3>
+          <div className="flex-1 space-y-3">
+            {mockProducts.slice(0, 3).map(product => (
+              <div key={product.id} className="flex items-center gap-4 group cursor-pointer hover:bg-orange-50/50 p-2 -mx-2 rounded-2xl transition-all">
                 <img src={product.image} alt={product.name} className="h-16 w-16 rounded-2xl object-cover shadow-sm group-hover:scale-105 transition-transform duration-500" />
                 <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-black text-gray-900 truncate group-hover:text-primary transition-colors">{product.name}</h4>
@@ -181,7 +181,6 @@ export function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-2xl font-black text-gray-900 tracking-tight">Recent Orders</h3>
-            <p className="text-sm text-gray-400 font-bold uppercase tracking-widest mt-1">Live Transaction Stream</p>
           </div>
           <Button
             onClick={() => navigate('/orders')}
@@ -197,7 +196,7 @@ export function Dashboard() {
               <thead className="bg-gray-50/50 border-b border-gray-100">
                 <tr>
                   <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Order ID</th>
-                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Customer Protocol</th>
+                  <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Customer</th>
                   <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Logistics</th>
                   <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Payment</th>
                   <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</th>

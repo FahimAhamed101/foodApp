@@ -247,7 +247,7 @@ export function Payments() {
       <Modal
         isOpen={!!selectedTrx}
         onClose={() => setSelectedTrx(null)}
-        title="Transaction Intelligence"
+        title="Transaction Details"
       >
         {selectedTrx && (
           <div className="space-y-8 py-4">
@@ -268,7 +268,7 @@ export function Payments() {
                 <p className="text-xs text-gray-400 font-medium mt-1">Sustainable Bites Order</p>
               </div>
               <div>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Execution Date</p>
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Transaction Date</p>
                 <p className="text-sm font-bold text-gray-700">{selectedTrx.date}</p>
                 <p className="text-xs text-gray-400 font-medium mt-1">Processed at 02:32 PM</p>
               </div>
