@@ -17,11 +17,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<any>(null);
 
     const login = async (credentials: any) => {
-        // Simulating API call
-        if (credentials.email === 'admin@foodsaver.com' && credentials.password === 'admin123') {
+        // Allowing any login for development/demo purposes
+        if (credentials.email && credentials.password) {
             setIsAuthenticated(true);
             localStorage.setItem('isLoggedIn', 'true');
-            setUser({ name: 'Orlando', email: 'admin@foodsaver.com' });
+            setUser({ name: 'Orlando', email: credentials.email });
             return true;
         }
         return false;

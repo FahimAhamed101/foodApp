@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -29,6 +30,13 @@ export function Sidebar({
   onCloseMobile
 }: SidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
@@ -113,6 +121,7 @@ export function Sidebar({
           {/* Bottom Section */}
           <div className="px-3 space-y-1 mt-auto">
             <button
+              onClick={handleLogout}
               className={`
                 w-full group flex items-center px-3 py-2.5 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all
                 ${isCollapsed && !isMobile ? 'justify-center' : ''}

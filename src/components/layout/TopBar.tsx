@@ -194,7 +194,7 @@ export function TopBar({
                 <div className="p-2.5 bg-gray-100 rounded-2xl group-hover:bg-primary/10 group-hover:text-primary transition-all">
                   <Settings className="h-5 w-5" />
                 </div>
-                Account Intel
+                Settings
               </button>
               <button
                 onClick={handleLogout}
@@ -203,7 +203,7 @@ export function TopBar({
                 <div className="p-2.5 bg-red-50 rounded-2xl group-hover:bg-red-50 transition-all">
                   <LogOut className="h-5 w-5" />
                 </div>
-                Abort Session
+                Logout
               </button>
             </div>
           </div>
