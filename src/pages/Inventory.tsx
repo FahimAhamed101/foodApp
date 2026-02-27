@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   Plus,
@@ -13,8 +13,16 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Switch } from '../components/ui/Switch';
 import { Dropdown } from '../components/ui/Dropdown';
-import { mockCategories, mockProducts } from '../utils/mockData';
 import { Category } from '../types';
+import {
+  useCreateCategoryMutation,
+  useCreateFoodMutation,
+  useGetCategoriesQuery,
+  useGetFoodsQuery,
+  useUpdateCategoryMutation,
+  useUpdateFoodMutation,
+} from '../services/providerApi';
+import { mapCategories, mapCategory, mapProduct, mapProducts } from '../utils/apiMappers';
 
 export function Inventory() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -23,25 +31,67 @@ export function Inventory() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'category' | 'product'>('category');
   const [editingItem, setEditingItem] = useState<any>(null);
+  const [categoryTitle, setCategoryTitle] = useState('');
+  const [categoryIsActive, setCategoryIsActive] = useState(true);
+  const [categoryError, setCategoryError] = useState('');
+  const [productTitle, setProductTitle] = useState('');
+  const [productImage, setProductImage] = useState('');
+  const [productCalories, setProductCalories] = useState('');
+  const [productDescription, setProductDescription] = useState('');
+  const [productIsAvailable, setProductIsAvailable] = useState(true);
+  const [productError, setProductError] = useState('');
+
+  const { data: categoriesData } = useGetCategoriesQuery();
+  const { data: foodsData } = useGetFoodsQuery({
+    page: 1,
+    limit: 200,
+    categoryName: selectedCategory?.name,
+  });
+  const [createCategory] = useCreateCategoryMutation();
+  const [createFood] = useCreateFoodMutation();
+  const [updateCategory] = useUpdateCategoryMutation();
+  const [updateFood] = useUpdateFoodMutation();
+
+  const categories = useMemo(() => {
+    return mapCategories(categoriesData);
+  }, [categoriesData]);
+
+  const products = useMemo(() => {
+    return mapProducts(foodsData);
+  }, [foodsData]);
 
   // Local state simulation
-  const [localCategories, setLocalCategories] = useState(mockCategories);
-  const [localProducts, setLocalProducts] = useState(mockProducts);
+  const [localCategories, setLocalCategories] = useState(categories);
+  const [localProducts, setLocalProducts] = useState(products);
+
+  useEffect(() => {
+    setLocalCategories(categories);
+  }, [categories]);
+
+  useEffect(() => {
+    setLocalProducts(products);
+  }, [products]);
 
   const FIXED_PRICE = 5.99;
   const SERVICE_FEE = 0.50;
   const TOTAL_PRICE = FIXED_PRICE + SERVICE_FEE;
 
   const toggleCategoryStatus = (id: string) => {
-    setLocalCategories(prev => prev.map(cat =>
-      cat.id === id ? { ...cat, isActive: !cat.isActive } : cat
-    ));
+    setLocalCategories(prev => prev.map(cat => {
+      if (cat.id !== id) return cat;
+      const next = { ...cat, isActive: !cat.isActive };
+      updateCategory({ id, body: { isActive: next.isActive } });
+      return next;
+    }));
   };
 
   const toggleProductAvailability = (id: string) => {
-    setLocalProducts(prev => prev.map(prod =>
-      prod.id === id ? { ...prod, isAvailable: !prod.isAvailable } : prod
-    ));
+    setLocalProducts(prev => prev.map(prod => {
+      if (prod.id !== id) return prod;
+      const next = { ...prod, isAvailable: !prod.isAvailable };
+      updateFood({ id, body: { isAvailable: next.isAvailable } });
+      return next;
+    }));
   };
 
   const filteredCategories = localCategories.filter(cat => {
@@ -52,15 +102,180 @@ export function Inventory() {
     return matchesSearch && matchesStatus;
   });
 
-  const filteredProducts = localProducts.filter(prod =>
-    prod.categoryId === selectedCategory?.id &&
-    prod.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProducts = localProducts.filter(prod => {
+    const matchesCategory =
+      prod.categoryId === selectedCategory?.id ||
+      prod.category === selectedCategory?.name;
+    return matchesCategory && prod.name.toLowerCase().includes(searchQuery.toLowerCase());
+  });
 
   const handleOpenModal = (type: 'category' | 'product', item: any = null) => {
     setModalType(type);
     setEditingItem(item);
     setIsModalOpen(true);
+    if (type === 'category') {
+      setCategoryTitle(item?.name ?? '');
+      setCategoryIsActive(item?.isActive ?? true);
+      setCategoryError('');
+    } else {
+      setProductTitle(item?.name ?? '');
+      setProductImage(item?.image ?? '');
+      setProductCalories(
+        item?.calories !== undefined && item?.calories !== null ? String(item.calories) : ''
+      );
+      setProductDescription(item?.description ?? '');
+      setProductIsAvailable(item?.isAvailable ?? true);
+      setProductError('');
+    }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingItem(null);
+    setCategoryTitle('');
+    setCategoryIsActive(true);
+    setCategoryError('');
+    setProductTitle('');
+    setProductImage('');
+    setProductCalories('');
+    setProductDescription('');
+    setProductIsAvailable(true);
+    setProductError('');
+  };
+
+  const handleSave = async () => {
+    if (modalType === 'product') {
+      if (!selectedCategory?.id) {
+        setProductError('Select a category before adding a product.');
+        return;
+      }
+
+      const title = productTitle.trim();
+      if (!title) {
+        setProductError('Product title is required.');
+        return;
+      }
+
+      const caloriesValue = Number(productCalories);
+      const calories = Number.isFinite(caloriesValue) ? caloriesValue : 0;
+      const description = productDescription.trim();
+      const image = productImage.trim();
+
+      const payload = {
+        categoryId: selectedCategory.id,
+        title,
+        image,
+        calories,
+        productDescription: description,
+        baseRevenue: FIXED_PRICE,
+        serviceFee: SERVICE_FEE,
+        foodAvailability: productIsAvailable,
+      };
+
+      try {
+        if (editingItem) {
+          await updateFood({
+            id: editingItem.id,
+            body: payload,
+          }).unwrap();
+          setLocalProducts(prev =>
+            prev.map(prod =>
+              prod.id === editingItem.id
+                ? {
+                  ...prod,
+                  name: title,
+                  description,
+                  image: image || prod.image,
+                  calories,
+                  isAvailable: productIsAvailable,
+                }
+                : prod
+            )
+          );
+        } else {
+          const result = await createFood(payload).unwrap();
+          const apiPayload = (result as any)?.data ?? result;
+          setLocalProducts(prev => {
+            const mapped = apiPayload ? mapProduct(apiPayload, prev.length) : null;
+            return [
+              mapped ?? {
+                id: `PROD-${prev.length + 1}`,
+                name: title,
+                description: description || 'Description unavailable.',
+                price: FIXED_PRICE,
+                originalPrice: 0,
+                image: image || '',
+                category: selectedCategory.name,
+                categoryId: selectedCategory.id,
+                calories,
+                rating: 0,
+                reviewsCount: 0,
+                status: productIsAvailable ? 'available' : 'sold-out',
+                quantity: 0,
+                pickupTimeStart: '11:00',
+                pickupTimeEnd: '20:00',
+                soldCount: 0,
+                isAvailable: productIsAvailable,
+              },
+              ...prev,
+            ];
+          });
+        }
+        handleCloseModal();
+      } catch (error) {
+        setProductError('Failed to save product. Please try again.');
+      }
+      return;
+    }
+
+    const title = categoryTitle.trim();
+    if (!title) {
+      setCategoryError('Category name is required.');
+      return;
+    }
+
+    try {
+      if (editingItem) {
+        await updateCategory({
+          id: editingItem.id,
+          body: {
+            categoryName: title,
+            isActive: categoryIsActive,
+          },
+        }).unwrap();
+        setLocalCategories(prev =>
+          prev.map(cat =>
+            cat.id === editingItem.id
+              ? { ...cat, name: title, isActive: categoryIsActive }
+              : cat
+          )
+        );
+      } else {
+        const result = await createCategory({
+          categoryName: title,
+          name: title,
+          isActive: categoryIsActive,
+        }).unwrap();
+        const payload = (result as any)?.data ?? result;
+        setLocalCategories(prev => {
+          const mapped = payload ? mapCategory(payload, prev.length) : null;
+          return [
+            mapped ?? {
+              id: `CAT-${prev.length + 1}`,
+              name: title,
+              image: '',
+              description: '',
+              itemCount: 0,
+              isActive: categoryIsActive,
+            },
+            ...prev,
+          ];
+        });
+      }
+      handleCloseModal();
+    } catch (error) {
+      setCategoryError('Failed to save category. Please try again.');
+    }
   };
 
   const renderHeader = () => (
@@ -137,6 +352,13 @@ export function Inventory() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
+            {filteredCategories.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-8 py-16 text-center text-sm text-gray-400">
+                  No categories available.
+                </td>
+              </tr>
+            )}
             {filteredCategories.map(cat => (
               <tr
                 key={cat.id}
@@ -150,7 +372,7 @@ export function Inventory() {
                     </div>
                     <div>
                       <span className={`text-xl font-black tracking-tight transition-colors ${cat.isActive ? 'text-gray-900 group-hover:text-primary' : 'text-gray-400'}`}>
-                        {cat.name}
+                        {cat.name || '—'}
                       </span>
                       <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Category Type</p>
                     </div>
@@ -211,14 +433,25 @@ export function Inventory() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
+            {filteredProducts.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-8 py-16 text-center text-sm text-gray-400">
+                  No products available.
+                </td>
+              </tr>
+            )}
             {filteredProducts.map(prod => (
               <tr key={prod.id} className="hover:bg-gray-50/50 transition-colors group">
                 <td className="px-8 py-8">
                   <div className="flex items-center gap-5">
-                    <img src={prod.image} alt="" className="h-20 w-20 rounded-[20px] object-cover shadow-lg ring-4 ring-white transition-transform group-hover:scale-105" />
+                    {prod.image ? (
+                      <img src={prod.image} alt="" className="h-20 w-20 rounded-[20px] object-cover shadow-lg ring-4 ring-white transition-transform group-hover:scale-105" />
+                    ) : (
+                      <div className="h-20 w-20 rounded-[20px] bg-gray-100 ring-4 ring-white" />
+                    )}
                     <div>
-                      <span className="font-black text-gray-900 block text-lg tracking-tight">{prod.name}</span>
-                      <span className="text-gray-400 text-xs font-medium block max-w-xs truncate mt-1 leading-relaxed">{prod.description}</span>
+                      <span className="font-black text-gray-900 block text-lg tracking-tight">{prod.name || '—'}</span>
+                      <span className="text-gray-400 text-xs font-medium block max-w-xs truncate mt-1 leading-relaxed">{prod.description || ''}</span>
                     </div>
                   </div>
                 </td>
@@ -274,7 +507,7 @@ export function Inventory() {
 
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={handleCloseModal}
         title={editingItem ? `Edit ${modalType}` : `Create New ${modalType}`}
       >
         <div className="space-y-6 py-4">
@@ -282,8 +515,8 @@ export function Inventory() {
             <div className="flex justify-center">
               <div className="relative group cursor-pointer">
                 <div className="h-40 w-full rounded-[32px] bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden">
-                  {editingItem?.image ? (
-                    <img src={editingItem.image} alt="" className="w-full h-full object-cover" />
+                  {productImage || editingItem?.image ? (
+                    <img src={productImage || editingItem?.image} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <div className="text-center">
                       <Plus className="h-10 w-10 text-gray-300 mx-auto mb-2" />
@@ -299,7 +532,26 @@ export function Inventory() {
           )}
 
           <div className="space-y-4">
-            <Input label="Title" defaultValue={editingItem?.name} placeholder={`Enter ${modalType} title`} />
+            <Input
+              label="Title"
+              placeholder={`Enter ${modalType} title`}
+              error={modalType === 'category' ? categoryError : productError}
+              {...(modalType === 'category'
+                ? {
+                  value: categoryTitle,
+                  onChange: (e) => {
+                    if (categoryError) setCategoryError('');
+                    setCategoryTitle(e.target.value);
+                  },
+                }
+                : {
+                  value: productTitle,
+                  onChange: (e) => {
+                    if (productError) setProductError('');
+                    setProductTitle(e.target.value);
+                  },
+                })}
+            />
 
             {modalType === 'category' && (
               <div className="p-5 bg-gray-50/80 rounded-[24px] border border-gray-100 flex items-center justify-between">
@@ -307,7 +559,10 @@ export function Inventory() {
                   <h4 className="font-black text-gray-900 text-sm tracking-tight text-xs uppercase tracking-[0.1em] mb-1">Category Status</h4>
                   <p className="text-xs text-gray-500 font-medium">Visible to customers in the app</p>
                 </div>
-                <Switch checked={editingItem?.isActive ?? true} onChange={() => { }} />
+                <Switch
+                  checked={categoryIsActive}
+                  onChange={(checked) => setCategoryIsActive(checked)}
+                />
               </div>
             )}
 
@@ -318,22 +573,34 @@ export function Inventory() {
                     <h4 className="font-black text-gray-900 text-sm tracking-tight text-xs uppercase tracking-[0.1em] mb-1">Product Availability</h4>
                     <p className="text-xs text-gray-500 font-medium">Customers can order this item</p>
                   </div>
-                  <Switch checked={editingItem?.isAvailable ?? true} onChange={() => { }} />
+                  <Switch
+                    checked={productIsAvailable}
+                    onChange={(checked) => setProductIsAvailable(checked)}
+                  />
                 </div>
+
+                <Input
+                  label="Image URL"
+                  value={productImage}
+                  placeholder="https://..."
+                  onChange={(e) => setProductImage(e.target.value)}
+                />
 
                 <Input
                   label="Calories (kcal)"
                   type="number"
-                  defaultValue={editingItem?.calories}
+                  value={productCalories}
                   placeholder="e.g. 500"
+                  onChange={(e) => setProductCalories(e.target.value)}
                 />
 
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Product Description</label>
                   <textarea
-                    defaultValue={editingItem?.description}
+                    value={productDescription}
                     placeholder="Enter detailed product description..."
                     rows={3}
+                    onChange={(e) => setProductDescription(e.target.value)}
                     className="w-full bg-gray-50/50 border border-gray-100 rounded-3xl py-5 px-6 text-sm font-bold focus:bg-white focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all outline-none resize-none"
                   />
                 </div>
@@ -358,8 +625,19 @@ export function Inventory() {
           </div>
 
           <div className="flex gap-4 pt-8 border-t border-gray-50">
-            <Button variant="outline" className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px]" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-            <Button className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20">Save Changes</Button>
+            <Button
+              variant="outline"
+              className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px]"
+              onClick={handleCloseModal}
+            >
+              Cancel
+            </Button>
+            <Button
+              className="flex-1 rounded-[20px] h-14 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20"
+              onClick={handleSave}
+            >
+              Save Changes
+            </Button>
           </div>
         </div>
       </Modal>

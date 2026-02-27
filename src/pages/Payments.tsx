@@ -9,6 +9,8 @@ import {
   Wallet, Search, Eye,
   FileText, CheckCircle2
 } from 'lucide-react';
+import { useGetProviderPaymentsHistoryQuery, useGetProviderPaymentsOverviewQuery } from '../services/providerApi';
+import { mapTransactions } from '../utils/apiMappers';
 
 const initialTransactions = [
   { id: 'TRX-9821', date: 'Oct 24, 2023', orderId: '#ORD-3523', amount: 28.6, fee: 0.5, net: 28.1, status: 'paid' },
@@ -39,14 +41,35 @@ export function Payments() {
   const [selectedTrx, setSelectedTrx] = useState<any>(null);
   const [showExportModal, setShowExportModal] = useState(false);
 
+  const { data: paymentsOverview } = useGetProviderPaymentsOverviewQuery();
+  const { data: paymentsHistory } = useGetProviderPaymentsHistoryQuery({ page: 1, limit: 50 });
+  const paymentsOverviewPayload = (paymentsOverview as any)?.data ?? paymentsOverview;
+
+  const toNumber = (value: any, fallback = 0) => {
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    }
+    return fallback;
+  };
+  const formatMoney = (value: any, fallback = 0) =>
+    toNumber(value, fallback).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const transactions = useMemo(() => {
+    const raw = paymentsHistory?.payments || paymentsHistory;
+    const mapped = mapTransactions(raw);
+    return mapped.length ? mapped : initialTransactions;
+  }, [paymentsHistory]);
+
   const filteredTransactions = useMemo(() => {
-    return initialTransactions.filter(trx => {
+    return transactions.filter(trx => {
       const matchesSearch = trx.id.toLowerCase().includes(search.toLowerCase()) ||
         trx.orderId.toLowerCase().includes(search.toLowerCase());
       const matchesStatus = statusFilter === 'all' || trx.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
-  }, [search, statusFilter]);
+  }, [search, statusFilter, transactions]);
 
   const handleDownloadPDF = () => {
     const printContent = document.getElementById('report-table-content');
@@ -119,7 +142,9 @@ export function Payments() {
           </div>
           <div>
             <p className="text-gray-400 font-black text-[10px] uppercase tracking-widest mb-2 mt-4">Growth this Month</p>
-            <h3 className="text-3xl font-black text-gray-900 tracking-tight">$12,450.50</h3>
+            <h3 className="text-3xl font-black text-gray-900 tracking-tight">
+              ${formatMoney(paymentsOverviewPayload?.growthThisMonth, 12450.5)}
+            </h3>
           </div>
         </Card>
 
@@ -132,7 +157,9 @@ export function Payments() {
           </div>
           <div>
             <p className="text-gray-400 font-black text-[10px] uppercase tracking-widest mb-2 mt-4">Commission Paid</p>
-            <h3 className="text-3xl font-black text-gray-900 tracking-tight">$425.50</h3>
+            <h3 className="text-3xl font-black text-gray-900 tracking-tight">
+              ${formatMoney(paymentsOverviewPayload?.commissionPaid, 425.5)}
+            </h3>
           </div>
         </Card>
 
@@ -145,7 +172,9 @@ export function Payments() {
           </div>
           <div>
             <p className="text-gray-400 font-black text-[10px] uppercase tracking-widest mb-2 mt-4">Pending Payout</p>
-            <h3 className="text-3xl font-black text-gray-900 tracking-tight">$2,450.50</h3>
+            <h3 className="text-3xl font-black text-gray-900 tracking-tight">
+              ${formatMoney(paymentsOverviewPayload?.pendingPayoutAmount, 2450.5)}
+            </h3>
           </div>
         </Card>
       </div>

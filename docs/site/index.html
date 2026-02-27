@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reztrro Restaurant Dashboard Docs</title>
+    <meta
+      name="description"
+      content="Documentation for the Reztrro Restaurant Dashboard. Setup, features, API integration, and screenshots."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="bg-orbit"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="logo">
+          <span class="logo-mark">R</span>
+          <div>
+            <p class="logo-title">Reztrro</p>
+            <p class="logo-subtitle">Restaurant Dashboard</p>
+          </div>
+        </div>
+        <nav class="nav">
+          <a href="#overview">Overview</a>
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screens</a>
+          <a href="#setup">Setup</a>
+          <a href="#api">API</a>
+        </nav>
+        <button class="ghost-button" id="scrollTop">Back to top</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="overview">
+        <div class="container hero-grid">
+          <div>
+            <p class="eyebrow">Documentation</p>
+            <h1>Reztrro Restaurant Dashboard</h1>
+            <p class="hero-copy">
+              A responsive operations dashboard for restaurants that brings orders, inventory,
+              reviews, analytics, payments, and settings into one workflow.
+            </p>
+            <div class="hero-actions">
+              <a class="primary-button" href="#setup">Get started</a>
+              <a class="secondary-button" href="#screenshots">View UI</a>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <p class="stat-label">Pages</p>
+                <p class="stat-value">9</p>
+              </div>
+              <div class="stat-card">
+                <p class="stat-label">Core Modules</p>
+                <p class="stat-value">6</p>
+              </div>
+              <div class="stat-card">
+                <p class="stat-label">API Layer</p>
+                <p class="stat-value">RTK Query</p>
+              </div>
+            </div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-card-top">
+              <p>Highlights</p>
+              <span class="pill">Vite + React</span>
+            </div>
+            <ul class="hero-list">
+              <li>Dashboard KPIs, analytics, and trends</li>
+              <li>Orders workflow with status updates</li>
+              <li>Inventory and menu management</li>
+              <li>Payments, payouts, and export</li>
+              <li>Profile, settings, and notifications</li>
+            </ul>
+            <div class="hero-card-footer">
+              <p>Designed for speed and clarity.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-title">
+            <p class="eyebrow">Features</p>
+            <h2>Everything a restaurant team needs</h2>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <h3>Operations Dashboard</h3>
+              <p>Revenue, orders, and KPI snapshots with quick insights.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Orders + Order Detail</h3>
+              <p>Track live orders and update status from preparing to completion.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Inventory + Menu</h3>
+              <p>Manage categories, dishes, and availability.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Reviews Workflow</h3>
+              <p>Read feedback, view stats, and reply to customers.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Analytics</h3>
+              <p>Charts and distribution insights powered by Recharts.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Payments + Payouts</h3>
+              <p>History, filters, and payout status in one view.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section screenshots" id="screenshots">
+        <div class="container">
+          <div class="section-title">
+            <p class="eyebrow">Screenshots</p>
+            <h2>UI snapshots</h2>
+          </div>
+          <div class="screenshot-grid">
+            <figure class="shot-card">
+              <img src="../images/settings.png" alt="Settings screen" />
+              <figcaption>Settings and security management.</figcaption>
+            </figure>
+            <figure class="shot-card">
+              <img src="../images/payments.png" alt="Payments and payouts screen" />
+              <figcaption>Payments overview with status filters.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="stack">
+        <div class="container">
+          <div class="section-title">
+            <p class="eyebrow">Tech Stack</p>
+            <h2>Modern, fast, and scalable</h2>
+          </div>
+          <div class="chip-grid">
+            <span>React 18</span>
+            <span>TypeScript</span>
+            <span>Vite 5</span>
+            <span>Tailwind CSS</span>
+            <span>Redux Toolkit</span>
+            <span>RTK Query</span>
+            <span>React Router</span>
+            <span>Recharts</span>
+            <span>Lucide Icons</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="setup">
+        <div class="container">
+          <div class="section-title">
+            <p class="eyebrow">Setup</p>
+            <h2>Local development</h2>
+          </div>
+          <div class="code-grid">
+            <div class="code-card">
+              <p class="code-title">Install dependencies</p>
+              <pre><code data-copy="npm install">npm install</code></pre>
+            </div>
+            <div class="code-card">
+              <p class="code-title">Run the dev server</p>
+              <pre><code data-copy="npm run dev">npm run dev</code></pre>
+            </div>
+            <div class="code-card">
+              <p class="code-title">Build for production</p>
+              <pre><code data-copy="npm run build">npm run build</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="api">
+        <div class="container">
+          <div class="section-title">
+            <p class="eyebrow">API and Auth</p>
+            <h2>How data flows</h2>
+          </div>
+          <div class="info-grid">
+            <div class="info-card">
+              <h3>Environment Variable</h3>
+              <p>
+                Configure the API base URL with
+                <strong>VITE_API_BASE_URL</strong> in <code>.env</code>. The app removes a trailing
+                <code>/api/v1</code> automatically.
+              </p>
+              <pre><code data-copy="VITE_API_BASE_URL=https://your-api.example.com/api/v1">VITE_API_BASE_URL=https://your-api.example.com/api/v1</code></pre>
+            </div>
+            <div class="info-card">
+              <h3>Authentication</h3>
+              <p>
+                Demo auth is enabled. Any email and password logs in and stores a session flag in
+                local storage. API calls add the Authorization header when a token exists.
+              </p>
+              <div class="callout">
+                Replace demo logic in <code>src/context/AuthContext.tsx</code> for production.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="structure">
+        <div class="container">
+          <div class="section-title">
+            <p class="eyebrow">Structure</p>
+            <h2>Key folders</h2>
+          </div>
+          <div class="structure-grid">
+            <div class="structure-card">
+              <h3>Pages</h3>
+              <p>Dashboard, Orders, Inventory, Reviews, Analytics, Payments, Profile, Settings.</p>
+            </div>
+            <div class="structure-card">
+              <h3>Components</h3>
+              <p>Reusable UI and layout building blocks.</p>
+            </div>
+            <div class="structure-card">
+              <h3>Services</h3>
+              <p>RTK Query API layer in <code>src/services/providerApi.ts</code>.</p>
+            </div>
+            <div class="structure-card">
+              <h3>Context</h3>
+              <p>Auth state and session handling in <code>src/context/AuthContext.tsx</code>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <p class="footer-title">Reztrro Restaurant Dashboard</p>
+          <p class="footer-copy">Designed for modern restaurant operations.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#overview">Overview</a>
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screens</a>
+          <a href="#setup">Setup</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -3,33 +3,40 @@ import { Search, Eye, ShoppingBag, CircleDashed, PackageCheck, Truck, CheckCircl
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { mockOrders } from '../utils/mockData';
 import { useNavigate } from 'react-router-dom';
+import { useGetProviderOrdersQuery } from '../services/providerApi';
+import { mapOrders } from '../utils/apiMappers';
 
 export function Orders() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const { data: ordersData } = useGetProviderOrdersQuery({ page: 1, limit: 200 });
+
+  const orders = useMemo(() => {
+    return mapOrders(ordersData);
+  }, [ordersData]);
+
   const orderStats = useMemo(() => {
     return {
-      All: mockOrders.length,
-      Pending: mockOrders.filter(o => o.status === 'pending').length,
-      Preparing: mockOrders.filter(o => o.status === 'preparing').length,
-      Ready: mockOrders.filter(o => o.status === 'ready').length,
-      Completed: mockOrders.filter(o => o.status === 'completed').length,
-      Cancelled: mockOrders.filter(o => o.status === 'cancelled').length,
+      All: orders.length,
+      Pending: orders.filter(o => o.status === 'pending').length,
+      Preparing: orders.filter(o => o.status === 'preparing').length,
+      Ready: orders.filter(o => o.status === 'ready').length,
+      Completed: orders.filter(o => o.status === 'completed').length,
+      Cancelled: orders.filter(o => o.status === 'cancelled').length,
     };
-  }, []);
+  }, [orders]);
 
   const filteredOrders = useMemo(() => {
-    return mockOrders.filter(order => {
+    return orders.filter(order => {
       const matchesStatus = activeTab === 'All' || order.status.toLowerCase() === activeTab.toLowerCase();
       const matchesSearch = order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         order.customerName.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesStatus && matchesSearch;
     });
-  }, [activeTab, searchQuery]);
+  }, [activeTab, searchQuery, orders]);
 
   const statusList = ['All', 'Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'] as const;
 
@@ -114,18 +121,28 @@ export function Orders() {
                   </td>
                   <td className="px-8 py-6">
                     <div className="flex items-center gap-4">
-                      <img src={order.customerAvatar} alt="" className="h-12 w-12 rounded-2xl object-cover ring-2 ring-gray-50 shadow-sm" />
+                      {order.customerAvatar ? (
+                        <img src={order.customerAvatar} alt="" className="h-12 w-12 rounded-2xl object-cover ring-2 ring-gray-50 shadow-sm" />
+                      ) : (
+                        <div className="h-12 w-12 rounded-2xl bg-gray-100 ring-2 ring-gray-50 shadow-sm" />
+                      )}
                       <div>
-                        <p className="font-black text-gray-900 text-sm tracking-tight">{order.customerName}</p>
+                        <p className="font-black text-gray-900 text-sm tracking-tight">{order.customerName || '—'}</p>
                         <p className="text-[10px] text-gray-400 font-bold tracking-widest mt-0.5 uppercase">Premium Client</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-8 py-6">
                     <p className="text-xs font-bold text-gray-600 line-clamp-1 max-w-[200px]">
-                      {order.items.map(item => item.name).join(', ')}
+                      {order.items.length
+                        ? order.items.map(item => item.name).join(', ')
+                        : (order.logisticsType || '—')}
                     </p>
-                    <p className="text-[10px] text-primary font-black mt-1 uppercase tracking-widest">{order.items.length} Items Ordered</p>
+                    <p className="text-[10px] text-primary font-black mt-1 uppercase tracking-widest">
+                      {order.items.length
+                        ? `${order.items.length} Items Ordered`
+                        : (order.paymentMethod || '—')}
+                    </p>
                   </td>
                   <td className="px-8 py-6">
                     <p className="text-sm font-black text-gray-900 tracking-tight">${order.total.toFixed(2)}</p>

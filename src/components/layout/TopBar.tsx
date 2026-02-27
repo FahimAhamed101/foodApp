@@ -3,6 +3,7 @@ import { Bell, ChevronDown, Settings, LogOut, MessageSquare, Package, CreditCard
 import { Avatar } from '../ui/Avatar';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useGetProviderProfileQuery } from '../../services/providerApi';
 
 interface TopBarProps {
   onMenuClick?: () => void;
@@ -20,9 +21,26 @@ export function TopBar({
 }: TopBarProps) {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { data: profileData } = useGetProviderProfileQuery();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [notifications, setNotifications] = useState(initialNotifications);
+
+  const profile = (profileData as any)?.data ?? profileData;
+  const displayName =
+    profile?.fullName ||
+    profile?.name ||
+    profile?.restaurantName ||
+    'User';
+  const displayRole = profile?.role || profile?.userType || 'Admin';
+  const displayEmail = profile?.email || '';
+  const avatarSrc = profile?.avatar || profile?.photo || profile?.image || '';
+  const avatarFallback = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0])
+    .join('') || 'NA';
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -159,16 +177,16 @@ export function TopBar({
           className={`flex items-center gap-3 p-1.5 pr-4 rounded-2xl transition-all duration-300 ${showProfileMenu ? 'bg-gray-900 text-white shadow-xl shadow-gray-900/20' : 'hover:bg-gray-50'}`}
         >
           <Avatar
-            src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-            fallback="OL"
+            src={avatarSrc}
+            fallback={avatarFallback}
             size="sm"
             status="online"
           />
           <div className="hidden sm:block text-left">
             <p className={`text-sm font-black leading-none ${showProfileMenu ? 'text-white' : 'text-gray-900'}`}>
-              Orlando Laurentius
+              {displayName}
             </p>
-            <p className={`text-[10px] font-black uppercase tracking-widest mt-1 ${showProfileMenu ? 'text-gray-400' : 'text-gray-500'}`}>Admin</p>
+            <p className={`text-[10px] font-black uppercase tracking-widest mt-1 ${showProfileMenu ? 'text-gray-400' : 'text-gray-500'}`}>{displayRole}</p>
           </div>
           <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform duration-300 ${showProfileMenu ? 'rotate-180' : ''}`} />
         </button>
@@ -177,13 +195,16 @@ export function TopBar({
           <div className="absolute right-0 mt-4 w-[280px] bg-white/80 backdrop-blur-xl rounded-[40px] shadow-2xl shadow-gray-200/80 border border-gray-100/50 overflow-hidden animate-in fade-in zoom-in duration-200 z-50">
             <div className="p-8 flex items-center gap-4 bg-gray-50/50 border-b border-gray-50">
               <Avatar
-                src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-                fallback="OL"
+                src={avatarSrc}
+                fallback={avatarFallback}
                 size="sm"
               />
               <div>
-                <h4 className="font-black text-gray-900 text-sm">Orlando</h4>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5">Primary Admin</p>
+                <h4 className="font-black text-gray-900 text-sm">{displayName}</h4>
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5">{displayRole}</p>
+                {displayEmail && (
+                  <p className="text-[10px] font-bold text-gray-400 mt-1">{displayEmail}</p>
+                )}
               </div>
             </div>
             <div className="p-4 space-y-2">

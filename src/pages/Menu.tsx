@@ -4,14 +4,29 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Rating } from '../components/ui/Rating';
-import { mockProducts } from '../utils/mockData';
+import { useGetCategoriesQuery, useGetFoodsQuery } from '../services/providerApi';
+import { mapCategories, mapProducts } from '../utils/apiMappers';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 export function Menu() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const categories = ['All', 'Pizza', 'Burger', 'Seafood', 'Chicken', 'Salad', 'Dessert'];
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: foodsData } = useGetFoodsQuery({ page: 1, limit: 200 });
+  const { data: categoriesData } = useGetCategoriesQuery();
+
+  const products = mapProducts(foodsData);
+  const categoryNames = mapCategories(categoriesData)
+    .map((cat) => cat.name)
+    .filter((name) => Boolean(name));
+  const categories = ['All', ...categoryNames];
+  const filteredProducts = products.filter((product) => {
+    const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
   return <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-8rem)]">
       {/* Filters Sidebar */}
       <Card className="w-full lg:w-64 p-6 h-fit lg:h-full lg:overflow-y-auto shrink-0">
@@ -64,7 +79,13 @@ export function Menu() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
           <div className="relative max-w-md w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input type="text" placeholder="Search for menu..." className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary" />
+            <input
+              type="text"
+              placeholder="Search for menu..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary"
+            />
           </div>
           <Button onClick={() => setIsAddModalOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
@@ -74,9 +95,16 @@ export function Menu() {
 
         {/* Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 overflow-y-auto pb-6 pr-2 custom-scrollbar">
-          {mockProducts.map(product => <Card key={product.id} className="overflow-hidden group hover:shadow-lg transition-all duration-300">
+          {filteredProducts.length === 0 && (
+            <div className="text-sm text-gray-400">No menu items available.</div>
+          )}
+          {filteredProducts.map(product => <Card key={product.id} className="overflow-hidden group hover:shadow-lg transition-all duration-300">
               <div className="relative h-48 overflow-hidden">
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                {product.image ? (
+                  <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                ) : (
+                  <div className="w-full h-full bg-gray-100" />
+                )}
                 <div className="absolute top-3 right-3">
                   <Badge variant={product.status === 'available' ? 'success' : product.status === 'low-stock' ? 'warning' : 'destructive'}>
                     {product.status === 'available' ? 'Available' : product.status === 'low-stock' ? 'Low Stock' : 'Sold Out'}

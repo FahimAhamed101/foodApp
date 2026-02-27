@@ -9,11 +9,12 @@ import { Button } from '../components/ui/Button';
 import { Rating } from '../components/ui/Rating';
 import { Modal } from '../components/ui/Modal';
 import { Dropdown } from '../components/ui/Dropdown';
-import { mockReviews } from '../utils/mockData';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip,
   ResponsiveContainer
 } from 'recharts';
+import { useGetProviderProfileQuery, useGetProviderReviewStatsQuery, useGetProviderReviewsQuery, useReplyReviewMutation } from '../services/providerApi';
+import { mapReviews } from '../utils/apiMappers';
 
 const frequencyOptions = [
   { value: 'daily', label: 'Daily' },
@@ -29,45 +30,122 @@ export function Reviews() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [replyModalOpen, setReplyModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState<any>(null);
+  const [replyMessage, setReplyMessage] = useState('');
+  const [replyError, setReplyError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
 
+  const { data: profileData } = useGetProviderProfileQuery();
+  const providerId = profileData?.providerId || localStorage.getItem('providerId') || '';
+  const { data: reviewStatsData } = useGetProviderReviewStatsQuery();
+  const [replyReview, { isLoading: isReplying }] = useReplyReviewMutation();
+  const { data: reviewsData } = useGetProviderReviewsQuery(
+    {
+      providerId: providerId || undefined,
+      rating: selectedRating ?? undefined,
+      customerName: searchQuery || undefined,
+      page: 1,
+      limit: 50,
+    }
+  );
+
+  const reviews = useMemo(() => {
+    return mapReviews(reviewsData);
+  }, [reviewsData]);
+
   // Dynamic values based on filter
   const stats = useMemo(() => {
-    const multipliers: Record<string, number> = { daily: 0.1, weekly: 0.3, monthly: 1, yearly: 12, custom: 1 };
-    const m = multipliers[filter] || 1;
+    if (reviewStatsData) {
+      const statsPayload = (reviewStatsData as any).data ?? reviewStatsData;
+      const ratingDist =
+        statsPayload.distribution ||
+        statsPayload.ratingDist ||
+        statsPayload.ratingDistribution;
+
+      const distArray = Array.isArray(ratingDist)
+        ? ratingDist.map((d: any) => ({
+            stars: Number(d.stars ?? d.rating ?? d.star ?? 0),
+            count: Number(d.count ?? d.value ?? 0),
+          }))
+        : [5, 4, 3, 2, 1].map((stars) => ({
+            stars,
+            count: Number((ratingDist || {})[stars] || 0),
+          }));
+
+      return {
+        average: Number(statsPayload.averageRating ?? statsPayload.average ?? statsPayload.avgRating ?? statsPayload.rating ?? 0),
+        totalCount: Number(statsPayload.totalReviews ?? statsPayload.totalCount ?? statsPayload.total ?? statsPayload.count ?? 0),
+        positiveRate: Number(statsPayload.positiveRate ?? statsPayload.positive ?? 0),
+        responseRate: Number(statsPayload.responseRate ?? statsPayload.response ?? 0),
+        ratingDist: distArray,
+      };
+    }
 
     return {
-      average: 4.7,
-      totalCount: Math.round(350 * m),
-      positiveRate: 92,
-      responseRate: 85,
-      ratingDist: [
-        { stars: 5, count: Math.round(120 * m) },
-        { stars: 4, count: Math.round(80 * m) },
-        { stars: 3, count: Math.round(40 * m) },
-        { stars: 2, count: Math.round(10 * m) },
-        { stars: 1, count: Math.round(5 * m) },
-      ]
+      average: 0,
+      totalCount: 0,
+      positiveRate: 0,
+      responseRate: 0,
+      ratingDist: [],
     };
-  }, [filter]);
+  }, [filter, reviewStatsData]);
+
+  const maxRatingCount = Math.max(...stats.ratingDist.map((d) => d.count), 1);
 
   const trendData = useMemo(() => {
-    const labels = filter === 'weekly' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] :
-      filter === 'daily' ? ['12am', '4am', '8am', '12pm', '4pm', '8pm'] :
-        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-
-    return labels.map(label => ({
-      name: label,
-      positive: Math.floor(Math.random() * 50) + 20,
-      negative: Math.floor(Math.random() * 10),
-    }));
-  }, [filter]);
+    if (!reviewStatsData) return [];
+    const statsPayload = (reviewStatsData as any).data ?? reviewStatsData;
+    const trend = statsPayload.trend || statsPayload.sentimentsTrend || statsPayload.trendData;
+    if (Array.isArray(trend)) {
+      return trend.map((item: any) => ({
+        name: item.name ?? item.label ?? item.date ?? '',
+        positive: Number(item.positive ?? item.positiveCount ?? 0),
+        negative: Number(item.negative ?? item.negativeCount ?? 0),
+      }));
+    }
+    return [];
+  }, [reviewStatsData]);
 
   const handleFilterChange = (val: string) => {
     setFilter(val);
     if (val === 'custom') setShowCalendar(true);
     else setShowCalendar(false);
+  };
+
+  const handleOpenReply = (review: any) => {
+    setSelectedReview(review);
+    setReplyMessage('');
+    setReplyError('');
+    setReplyModalOpen(true);
+  };
+
+  const handleCloseReply = () => {
+    setReplyModalOpen(false);
+    setSelectedReview(null);
+    setReplyMessage('');
+    setReplyError('');
+  };
+
+  const handleSubmitReply = async () => {
+    const message = replyMessage.trim();
+    if (!selectedReview?.id) {
+      setReplyError('No review selected.');
+      return;
+    }
+    if (!message) {
+      setReplyError('Reply message is required.');
+      return;
+    }
+
+    try {
+      await replyReview({
+        reviewId: selectedReview.id,
+        body: { comment: message },
+      }).unwrap();
+      handleCloseReply();
+    } catch (error) {
+      setReplyError('Failed to submit reply. Please try again.');
+    }
   };
 
   return (
@@ -133,6 +211,9 @@ export function Reviews() {
         <Card className="p-8 border-none shadow-xl shadow-gray-200/50 h-full">
           <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-8">Rating Distribution</h3>
           <div className="space-y-6">
+            {stats.ratingDist.length === 0 && (
+              <div className="text-sm text-gray-400">No rating data available.</div>
+            )}
             {stats.ratingDist.map(stat => (
               <div key={stat.stars} className="flex items-center gap-4 group">
                 <span className="w-4 text-xs font-black text-gray-400">{stat.stars}</span>
@@ -141,7 +222,7 @@ export function Reviews() {
                   <div
                     className={`h-full rounded-full transition-all duration-1000 ${stat.stars === 5 ? 'bg-primary' : stat.stars === 4 ? 'bg-orange-400' : 'bg-gray-300'
                       }`}
-                    style={{ width: `${(stat.count / Math.max(...stats.ratingDist.map(d => d.count))) * 100}%` }}
+                    style={{ width: `${(stat.count / maxRatingCount) * 100}%` }}
                   />
                 </div>
                 <span className="text-xs font-black text-gray-900 w-10 text-right">
@@ -171,34 +252,40 @@ export function Reviews() {
           </div>
 
           <div className="h-[280px] -ml-6">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trendData} barGap={8}>
-                <XAxis
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: '#9CA3AF', fontSize: 10, fontWeight: 800 }}
-                  dy={10}
-                />
-                <YAxis hide />
-                <Tooltip
-                  cursor={{ fill: '#F9FAFB' }}
-                  contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', padding: '12px' }}
-                />
-                <Bar
-                  dataKey="positive"
-                  fill="#FF7E00"
-                  radius={[8, 8, 8, 8]}
-                  barSize={12}
-                />
-                <Bar
-                  dataKey="negative"
-                  fill="#E5E7EB"
-                  radius={[8, 8, 8, 8]}
-                  barSize={12}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            {trendData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-sm text-gray-400">
+                No sentiment data available.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={trendData} barGap={8}>
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#9CA3AF', fontSize: 10, fontWeight: 800 }}
+                    dy={10}
+                  />
+                  <YAxis hide />
+                  <Tooltip
+                    cursor={{ fill: '#F9FAFB' }}
+                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                  />
+                  <Bar
+                    dataKey="positive"
+                    fill="#FF7E00"
+                    radius={[8, 8, 8, 8]}
+                    barSize={12}
+                  />
+                  <Bar
+                    dataKey="negative"
+                    fill="#E5E7EB"
+                    radius={[8, 8, 8, 8]}
+                    barSize={12}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </Card>
       </div>
@@ -250,7 +337,15 @@ export function Reviews() {
 
       {/* Reviews List */}
       <div className="space-y-6 mt-10">
-        {mockReviews.filter(r => {
+        {reviews.filter(r => {
+          const matchesSearch = r.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            r.productName.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchesRating = selectedRating === null || r.rating === selectedRating;
+          return matchesSearch && matchesRating;
+        }).length === 0 && (
+          <div className="text-sm text-gray-400">No reviews found.</div>
+        )}
+        {reviews.filter(r => {
           const matchesSearch = r.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
             r.productName.toLowerCase().includes(searchQuery.toLowerCase());
           const matchesRating = selectedRating === null || r.rating === selectedRating;
@@ -258,7 +353,11 @@ export function Reviews() {
         }).map(review => (
           <Card key={review.id} className="p-8 border-none shadow-xl shadow-gray-200/30 hover:shadow-gray-300/50 transition-all duration-300 group">
             <div className="flex flex-col sm:flex-row gap-6">
-              <img src={review.customerAvatar} alt="" className="h-16 w-16 rounded-2xl object-cover ring-4 ring-gray-50 shadow-sm" />
+              {review.customerAvatar ? (
+                <img src={review.customerAvatar} alt="" className="h-16 w-16 rounded-2xl object-cover ring-4 ring-gray-50 shadow-sm" />
+              ) : (
+                <div className="h-16 w-16 rounded-2xl bg-gray-100 ring-4 ring-gray-50" />
+              )}
               <div className="flex-1">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -284,7 +383,11 @@ export function Reviews() {
 
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-3 p-2 pr-4 bg-gray-50 rounded-2xl ring-1 ring-gray-100 group-hover:ring-orange-100 transition-all">
-                      <img src={review.productImage} alt="" className="h-10 w-10 rounded-xl object-cover shadow-sm" />
+                      {review.productImage ? (
+                        <img src={review.productImage} alt="" className="h-10 w-10 rounded-xl object-cover shadow-sm" />
+                      ) : (
+                        <div className="h-10 w-10 rounded-xl bg-gray-100" />
+                      )}
                       <div className="flex flex-col">
                         <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest line-height-1">Purchased</span>
                         <span className="text-sm font-black text-gray-900">{review.productName}</span>
@@ -309,10 +412,7 @@ export function Reviews() {
                         size="sm"
                         variant="ghost"
                         className="rounded-xl border border-gray-100 hover:bg-primary/10 hover:border-primary/20 text-primary font-bold px-5"
-                        onClick={() => {
-                          setSelectedReview(review);
-                          setReplyModalOpen(true);
-                        }}
+                        onClick={() => handleOpenReply(review)}
                       >
                         <MessageCircle className="h-4 w-4 mr-2" />
                         Post a Public Reply
@@ -327,7 +427,7 @@ export function Reviews() {
       </div>
 
       {/* Reply Modal */}
-      <Modal isOpen={replyModalOpen} onClose={() => setReplyModalOpen(false)} title="Personalize Your Response">
+      <Modal isOpen={replyModalOpen} onClose={handleCloseReply} title="Personalize Your Response">
         <div className="space-y-6 py-4">
           <div className="bg-gray-50 p-6 rounded-3xl border border-gray-100 italic relative">
             <div className="absolute top-2 left-2 opacity-10">
@@ -345,15 +445,27 @@ export function Reviews() {
             <textarea
               className="w-full rounded-3xl border border-gray-200 p-5 text-sm font-medium focus:ring-4 focus:ring-primary/10 focus:border-primary h-40 resize-none transition-all"
               placeholder="e.g. Dear customer, we are thrilled you enjoyed the..."
+              value={replyMessage}
+              onChange={(e) => {
+                if (replyError) setReplyError('');
+                setReplyMessage(e.target.value);
+              }}
             />
+            {replyError && (
+              <p className="text-xs font-medium text-red-500">{replyError}</p>
+            )}
           </div>
 
           <div className="flex gap-4 pt-4">
-            <Button variant="outline" className="flex-1 h-12 rounded-2xl font-bold" onClick={() => setReplyModalOpen(false)}>
+            <Button variant="outline" className="flex-1 h-12 rounded-2xl font-bold" onClick={handleCloseReply}>
               Discard
             </Button>
-            <Button className="flex-1 h-12 rounded-2xl font-black shadow-lg shadow-primary/30" onClick={() => setReplyModalOpen(false)}>
-              Submit Reply
+            <Button
+              className="flex-1 h-12 rounded-2xl font-black shadow-lg shadow-primary/30"
+              onClick={handleSubmitReply}
+              disabled={isReplying}
+            >
+              {isReplying ? 'Submitting...' : 'Submit Reply'}
             </Button>
           </div>
         </div>

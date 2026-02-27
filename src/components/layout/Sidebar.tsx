@@ -11,7 +11,8 @@ import {
   Settings,
   LogOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  MessageSquare
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -42,6 +43,7 @@ export function Sidebar({
     { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
     { icon: ShoppingBag, label: 'Orders', path: '/orders' },
     { icon: Package, label: 'Inventory', path: '/inventory' },
+    { icon: MessageSquare, label: 'Messages', path: '/messages' },
     { icon: Star, label: 'Reviews', path: '/reviews' },
     { icon: BarChart2, label: 'Analytics', path: '/analytics' },
     { icon: CreditCard, label: 'Payments', path: '/payments' },

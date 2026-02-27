@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Phone, Mail, Clock, MapPin, Download,
@@ -8,25 +8,38 @@ import {
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { mockOrders } from '../utils/mockData';
+import { useGetOrderByIdQuery, useUpdateOrderStatusMutation } from '../services/providerApi';
+import { mapOrder } from '../utils/apiMappers';
 
 export function OrderDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // State to simulate local updates
-  const [order, setOrder] = useState(() =>
-    mockOrders.find(o => o.id === id) || mockOrders[0]
-  );
+  const { data: orderData, isLoading, isError } = useGetOrderByIdQuery(id || '', { skip: !id });
+  const [updateOrderStatus] = useUpdateOrderStatusMutation();
+
+  const [order, setOrder] = useState<any | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
-  const confirmCancel = () => {
-    handleStatusUpdate('cancelled');
+  useEffect(() => {
+    if (orderData) {
+      setOrder(mapOrder(orderData));
+    }
+  }, [orderData]);
+
+  const confirmCancel = async () => {
+    await handleStatusUpdate('cancelled');
     setShowCancelModal(false);
   };
 
-  const handleStatusUpdate = (newStatus: typeof order.status) => {
-    setOrder(prev => ({ ...prev, status: newStatus }));
+  const handleStatusUpdate = async (newStatus: 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled') => {
+    if (!order?.id) return;
+    try {
+      await updateOrderStatus({ orderId: order.id, status: newStatus }).unwrap();
+      setOrder(prev => ({ ...prev, status: newStatus }));
+    } catch {
+      setOrder(prev => ({ ...prev, status: newStatus }));
+    }
   };
 
   const handleInvoice = () => {
@@ -135,9 +148,26 @@ export function OrderDetail() {
   ];
 
   const currentStep = useMemo(() => {
+    if (!order) return -1;
     const idx = timeline.findIndex(t => t.status === order.status);
     return idx === -1 && order.status === 'cancelled' ? -1 : idx;
-  }, [order.status]);
+  }, [order]);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-5xl mx-auto space-y-6 pb-12">
+        <Card className="p-8 text-sm text-gray-400">Loading order details...</Card>
+      </div>
+    );
+  }
+
+  if (isError || !order) {
+    return (
+      <div className="max-w-5xl mx-auto space-y-6 pb-12">
+        <Card className="p-8 text-sm text-gray-400">No order data available.</Card>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
@@ -198,7 +228,11 @@ export function OrderDetail() {
             <div className="divide-y divide-gray-100">
               {order.items.map(item => (
                 <div key={item.id} className="p-6 flex items-center gap-4 hover:bg-orange-50/30 transition-colors">
-                  <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover shadow-sm" />
+                  {item.image ? (
+                    <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover shadow-sm" />
+                  ) : (
+                    <div className="h-16 w-16 rounded-xl bg-gray-100" />
+                  )}
                   <div className="flex-1">
                     <h4 className="font-bold text-gray-900">{item.name}</h4>
                     <p className="text-sm text-gray-500 font-medium">
@@ -279,7 +313,11 @@ export function OrderDetail() {
           <Card className="p-6 border-orange-100 bg-white">
             <h3 className="font-black text-gray-900 mb-6 border-b border-gray-50 pb-2">Customer Info</h3>
             <div className="flex items-center gap-4 mb-6">
-              <img src={order.customerAvatar} alt="" className="h-14 w-14 rounded-2xl shadow-md border-2 border-orange-50" />
+              {order.customerAvatar ? (
+                <img src={order.customerAvatar} alt="" className="h-14 w-14 rounded-2xl shadow-md border-2 border-orange-50" />
+              ) : (
+                <div className="h-14 w-14 rounded-2xl bg-gray-100 border-2 border-orange-50" />
+              )}
               <div>
                 <h4 className="font-black text-gray-900 text-lg">
                   {order.customerName}

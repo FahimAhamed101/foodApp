@@ -13,6 +13,8 @@ import {
     PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
     Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
+import { useGetProviderAnalyticsInsightsQuery, useGetProviderAnalyticsOverviewQuery } from '../services/providerApi';
+import { objectToSeries } from '../utils/apiMappers';
 
 const frequencyOptions = [
     { value: 'daily', label: 'Daily' },
@@ -24,29 +26,27 @@ const frequencyOptions = [
 
 const COLORS = ['#FF7E00', '#10B981', '#3B82F6', '#F59E0B'];
 
-const stateData = [
-    { name: 'California', users: 1245, orders: 4500, color: '#FF7E00' },
-    { name: 'Texas', users: 980, orders: 3200, color: '#10B981' },
-    { name: 'New York', users: 850, orders: 2800, color: '#3B82F6' },
-    { name: 'Florida', users: 720, orders: 2100, color: '#F59E0B' },
-    { name: 'Illinois', users: 450, orders: 1200, color: '#8B5CF6' },
-    { name: 'Pennsylvania', users: 380, orders: 950, color: '#6366F1' },
-    { name: 'Ohio', users: 320, orders: 820, color: '#EC4899' },
-];
-
-const categoryData = [
-    { name: 'Pizza', value: 400 },
-    { name: 'Burger', value: 300 },
-    { name: 'Seafood', value: 300 },
-    { name: 'Dessert', value: 200 }
-];
-
 export function Analytics() {
     const [filter, setFilter] = useState('monthly');
     const [showReportOverlay, setShowReportOverlay] = useState(false);
     const [showCalendar, setShowCalendar] = useState(false);
 
+    const { data: insights } = useGetProviderAnalyticsInsightsQuery();
+    const { data: overviewData } = useGetProviderAnalyticsOverviewQuery();
+    const insightsPayload = (insights as any)?.data ?? insights;
+
     const stats = useMemo(() => {
+        if (insightsPayload?.overview || overviewData) {
+            const overview = insightsPayload?.overview ?? overviewData;
+            return {
+                revenue: Number(overview.totalRevenue ?? 0),
+                orders: Number(overview.totalOrders ?? 0),
+                aov: Number(overview.avgOrderValue ?? 0),
+                retention: 85,
+                topState: overview.topPerformingState || 'N/A',
+            };
+        }
+
         const multipliers: Record<string, number> = { daily: 0.1, weekly: 0.3, monthly: 1, yearly: 12, custom: 1 };
         const m = multipliers[filter] || 1;
         return {
@@ -56,9 +56,26 @@ export function Analytics() {
             retention: 85,
             topState: 'California'
         };
-    }, [filter]);
+    }, [filter, insightsPayload, overviewData]);
 
     const salesData = useMemo(() => {
+        if (insightsPayload?.revenuePerformance || insightsPayload?.orderDistribution) {
+            const revenueSeries = objectToSeries(insightsPayload?.revenuePerformance, 'name', 'sales');
+            const orderSeries = objectToSeries(insightsPayload?.orderDistribution, 'name', 'orders');
+            const merged: Record<string, any> = {};
+
+            revenueSeries.forEach((item: any) => {
+                merged[item.name] = { name: item.name, sales: item.sales, orders: 0 };
+            });
+            orderSeries.forEach((item: any) => {
+                if (!merged[item.name]) merged[item.name] = { name: item.name, sales: 0, orders: item.orders };
+                else merged[item.name].orders = item.orders;
+            });
+
+            const result = Object.values(merged);
+            if (result.length) return result;
+        }
+
         const labels = filter === 'weekly' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] :
             filter === 'daily' ? ['12am', '4am', '8am', '12pm', '4pm', '8pm'] :
                 ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
@@ -67,7 +84,60 @@ export function Analytics() {
             sales: Math.floor(Math.random() * 5000) + 1000,
             orders: Math.floor(Math.random() * 500) + 50,
         }));
-    }, [filter]);
+    }, [filter, insightsPayload]);
+
+    const stateData = useMemo(() => {
+        if (insightsPayload?.userDistributionByCity) {
+            const entries = Object.entries(insightsPayload.userDistributionByCity);
+            if (entries.length) {
+                return entries.map(([name, users], index) => ({
+                    name,
+                    users: Number(users),
+                    orders: 0,
+                    color: COLORS[index % COLORS.length],
+                }));
+            }
+        }
+        return [
+            { name: 'California', users: 1245, orders: 4500, color: '#FF7E00' },
+            { name: 'Texas', users: 980, orders: 3200, color: '#10B981' },
+            { name: 'New York', users: 850, orders: 2800, color: '#3B82F6' },
+            { name: 'Florida', users: 720, orders: 2100, color: '#F59E0B' },
+            { name: 'Illinois', users: 450, orders: 1200, color: '#8B5CF6' },
+            { name: 'Pennsylvania', users: 380, orders: 950, color: '#6366F1' },
+            { name: 'Ohio', users: 320, orders: 820, color: '#EC4899' },
+        ];
+    }, [insightsPayload]);
+
+    const categoryData = useMemo(() => {
+        if (insightsPayload?.categoryMix && Object.keys(insightsPayload.categoryMix).length) {
+            return objectToSeries(insightsPayload.categoryMix, 'name', 'value');
+        }
+        return [
+            { name: 'Pizza', value: 400 },
+            { name: 'Burger', value: 300 },
+            { name: 'Seafood', value: 300 },
+            { name: 'Dessert', value: 200 }
+        ];
+    }, [insightsPayload]);
+
+    const hourlyData = useMemo(() => {
+        if (insightsPayload?.hourlyPeakActivity) {
+            const entries = Object.entries(insightsPayload.hourlyPeakActivity).map(([hour, orders]) => ({
+                hour,
+                orders: Number(orders),
+            }));
+            if (entries.length) return entries;
+        }
+        return [
+            { hour: '10am', orders: 20 },
+            { hour: '12pm', orders: 85 },
+            { hour: '2pm', orders: 45 },
+            { hour: '4pm', orders: 30 },
+            { hour: '6pm', orders: 90 },
+            { hour: '8pm', orders: 65 }
+        ];
+    }, [insightsPayload]);
 
     const handleDownloadPDF = () => {
         const printContent = document.getElementById('report-detail-content');
@@ -322,14 +392,7 @@ export function Analytics() {
                     <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-8">Hourly Peak Activity</h3>
                     <div className="h-80">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={[
-                                { hour: '10am', orders: 20 },
-                                { hour: '12pm', orders: 85 },
-                                { hour: '2pm', orders: 45 },
-                                { hour: '4pm', orders: 30 },
-                                { hour: '6pm', orders: 90 },
-                                { hour: '8pm', orders: 65 }
-                            ]}>
+                            <BarChart data={hourlyData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
                                 <XAxis
                                     dataKey="hour"

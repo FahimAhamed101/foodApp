@@ -48,6 +48,8 @@ export interface Order {
   total: number;
   pickupTime: string;
   paymentStatus: 'paid' | 'pending' | 'failed';
+  logisticsType?: string;
+  paymentMethod?: string;
 }
 export interface OrderItem {
   id: string;
