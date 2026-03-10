@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { useGetOrderByIdQuery, useUpdateOrderStatusMutation } from '../services/providerApi';
 import { mapOrder } from '../utils/apiMappers';
+import type { Order } from '../types';
 
 export function OrderDetail() {
   const { id } = useParams();
@@ -18,7 +19,7 @@ export function OrderDetail() {
   const { data: orderData, isLoading, isError } = useGetOrderByIdQuery(id || '', { skip: !id });
   const [updateOrderStatus] = useUpdateOrderStatusMutation();
 
-  const [order, setOrder] = useState<any | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   useEffect(() => {
@@ -32,17 +33,18 @@ export function OrderDetail() {
     setShowCancelModal(false);
   };
 
-  const handleStatusUpdate = async (newStatus: 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled') => {
+  const handleStatusUpdate = async (newStatus: Exclude<Order['status'], 'pending'>) => {
     if (!order?.id) return;
     try {
       await updateOrderStatus({ orderId: order.id, status: newStatus }).unwrap();
-      setOrder(prev => ({ ...prev, status: newStatus }));
+      setOrder((prev) => (prev ? { ...prev, status: newStatus } : prev));
     } catch {
-      setOrder(prev => ({ ...prev, status: newStatus }));
+      setOrder((prev) => (prev ? { ...prev, status: newStatus } : prev));
     }
   };
 
   const handleInvoice = () => {
+    if (!order) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 

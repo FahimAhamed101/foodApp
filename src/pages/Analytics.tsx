@@ -109,9 +109,12 @@ export function Analytics() {
         ];
     }, [insightsPayload]);
 
-    const categoryData = useMemo(() => {
+    const categoryData = useMemo<Array<{ name: string; value: number }>>(() => {
         if (insightsPayload?.categoryMix && Object.keys(insightsPayload.categoryMix).length) {
-            return objectToSeries(insightsPayload.categoryMix, 'name', 'value');
+            return objectToSeries(insightsPayload.categoryMix, 'name', 'value').map((item: any) => ({
+                name: String(item.name),
+                value: Number(item.value) || 0,
+            }));
         }
         return [
             { name: 'Pizza', value: 400 },

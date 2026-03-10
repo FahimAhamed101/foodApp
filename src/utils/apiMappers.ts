@@ -26,6 +26,23 @@ const toString = (value: unknown, fallback = '') => {
   return String(value);
 };
 
+const rawApiBaseUrl = toString(import.meta.env.VITE_API_BASE_URL || '');
+const apiAssetBase = rawApiBaseUrl.replace(/\/api\/v1\/?$/, '');
+
+const normalizeAssetUrl = (value: unknown) => {
+  const raw = toString(value).trim();
+  if (!raw) return '';
+
+  if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('data:') || raw.startsWith('blob:')) {
+    return raw;
+  }
+
+  const normalizedPath = raw.startsWith('/') ? raw : `/${raw}`;
+  if (!apiAssetBase) return normalizedPath;
+
+  return `${apiAssetBase.replace(/\/$/, '')}${normalizedPath}`;
+};
+
 const formatDate = (value?: string) => {
   if (!value) return '';
   const date = new Date(value);
@@ -65,7 +82,7 @@ export const mapOrder = (api: any, index = 0): Order => {
     name: toString(item?.name || item?.foodName || item?.title || ''),
     price: toNumber(item?.price || item?.unitPrice || item?.amount || 0),
     quantity: toNumber(item?.quantity || 1),
-    image: toString(item?.image || item?.photo || ''),
+    image: normalizeAssetUrl(item?.image || item?.photo || ''),
   }));
 
   const total = toNumber(api?.total || api?.totalPrice || api?.amount || 0);
@@ -84,7 +101,17 @@ export const mapOrder = (api: any, index = 0): Order => {
       api?.providerId?.fullName ||
       ''
     ),
-    customerAvatar: toString(api?.customerAvatar || api?.customer?.profilePicture || ''),
+    customerAvatar: normalizeAssetUrl(
+      api?.customerAvatar ||
+      api?.customer?.profilePicture ||
+      api?.customer?.profilePic ||
+      api?.customer?.avatar ||
+      api?.customerId?.profilePicture ||
+      api?.customerId?.profilePic ||
+      api?.customerId?.avatar ||
+      api?.profilePic ||
+      ''
+    ),
     customerPhone: toString(api?.customerPhone || api?.customer?.phone || api?.phoneNumber || api?.customerId?.phone || ''),
     customerEmail: toString(api?.customerEmail || api?.customer?.email || api?.customerId?.email || ''),
     date: toString(api?.date || formatDate(api?.createdAt || api?.updatedAt)),

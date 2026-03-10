@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 interface Option {
   value: string;

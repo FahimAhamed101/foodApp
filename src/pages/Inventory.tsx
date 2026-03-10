@@ -32,10 +32,13 @@ export function Inventory() {
   const [modalType, setModalType] = useState<'category' | 'product'>('category');
   const [editingItem, setEditingItem] = useState<any>(null);
   const [categoryTitle, setCategoryTitle] = useState('');
+  const [categoryImageFile, setCategoryImageFile] = useState<File | null>(null);
+  const [categoryImagePreview, setCategoryImagePreview] = useState('');
   const [categoryIsActive, setCategoryIsActive] = useState(true);
   const [categoryError, setCategoryError] = useState('');
   const [productTitle, setProductTitle] = useState('');
-  const [productImage, setProductImage] = useState('');
+  const [productImageFile, setProductImageFile] = useState<File | null>(null);
+  const [productImagePreview, setProductImagePreview] = useState('');
   const [productCalories, setProductCalories] = useState('');
   const [productDescription, setProductDescription] = useState('');
   const [productIsAvailable, setProductIsAvailable] = useState(true);
@@ -45,7 +48,7 @@ export function Inventory() {
   const { data: foodsData } = useGetFoodsQuery({
     page: 1,
     limit: 200,
-    categoryName: selectedCategory?.name,
+    categoryId: selectedCategory?.id,
   });
   const [createCategory] = useCreateCategoryMutation();
   const [createFood] = useCreateFoodMutation();
@@ -72,6 +75,22 @@ export function Inventory() {
     setLocalProducts(products);
   }, [products]);
 
+  useEffect(() => {
+    return () => {
+      if (categoryImagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(categoryImagePreview);
+      }
+    };
+  }, [categoryImagePreview]);
+
+  useEffect(() => {
+    return () => {
+      if (productImagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(productImagePreview);
+      }
+    };
+  }, [productImagePreview]);
+
   const FIXED_PRICE = 5.99;
   const SERVICE_FEE = 0.50;
   const TOTAL_PRICE = FIXED_PRICE + SERVICE_FEE;
@@ -89,9 +108,41 @@ export function Inventory() {
     setLocalProducts(prev => prev.map(prod => {
       if (prod.id !== id) return prod;
       const next = { ...prod, isAvailable: !prod.isAvailable };
-      updateFood({ id, body: { isAvailable: next.isAvailable } });
+      updateFood({ id, body: { foodAvailability: next.isAvailable } });
       return next;
     }));
+  };
+
+  const clearCategoryImage = () => {
+    if (categoryImagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(categoryImagePreview);
+    }
+    setCategoryImageFile(null);
+    setCategoryImagePreview('');
+  };
+
+  const handleCategoryImageChange = (file: File | null) => {
+    if (categoryImagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(categoryImagePreview);
+    }
+    setCategoryImageFile(file);
+    setCategoryImagePreview(file ? URL.createObjectURL(file) : '');
+  };
+
+  const clearProductImage = () => {
+    if (productImagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(productImagePreview);
+    }
+    setProductImageFile(null);
+    setProductImagePreview('');
+  };
+
+  const handleProductImageChange = (file: File | null) => {
+    if (productImagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(productImagePreview);
+    }
+    setProductImageFile(file);
+    setProductImagePreview(file ? URL.createObjectURL(file) : '');
   };
 
   const filteredCategories = localCategories.filter(cat => {
@@ -115,11 +166,14 @@ export function Inventory() {
     setIsModalOpen(true);
     if (type === 'category') {
       setCategoryTitle(item?.name ?? '');
+      clearCategoryImage();
+      setCategoryImagePreview(item?.image ?? '');
       setCategoryIsActive(item?.isActive ?? true);
       setCategoryError('');
     } else {
       setProductTitle(item?.name ?? '');
-      setProductImage(item?.image ?? '');
+      clearProductImage();
+      setProductImagePreview(item?.image ?? '');
       setProductCalories(
         item?.calories !== undefined && item?.calories !== null ? String(item.calories) : ''
       );
@@ -133,10 +187,11 @@ export function Inventory() {
     setIsModalOpen(false);
     setEditingItem(null);
     setCategoryTitle('');
+    clearCategoryImage();
     setCategoryIsActive(true);
     setCategoryError('');
     setProductTitle('');
-    setProductImage('');
+    clearProductImage();
     setProductCalories('');
     setProductDescription('');
     setProductIsAvailable(true);
@@ -155,40 +210,44 @@ export function Inventory() {
         setProductError('Product title is required.');
         return;
       }
+      if (!editingItem && !productImageFile) {
+        setProductError('Product image is required.');
+        return;
+      }
 
       const caloriesValue = Number(productCalories);
       const calories = Number.isFinite(caloriesValue) ? caloriesValue : 0;
       const description = productDescription.trim();
-      const image = productImage.trim();
-
-      const payload = {
-        categoryId: selectedCategory.id,
-        title,
-        image,
-        calories,
-        productDescription: description,
-        baseRevenue: FIXED_PRICE,
-        serviceFee: SERVICE_FEE,
-        foodAvailability: productIsAvailable,
-      };
+      const payload = new FormData();
+      payload.append('categoryId', selectedCategory.id);
+      payload.append('title', title);
+      payload.append('calories', String(calories));
+      payload.append('productDescription', description);
+      payload.append('baseRevenue', String(FIXED_PRICE));
+      payload.append('serviceFee', String(SERVICE_FEE));
+      payload.append('foodAvailability', String(productIsAvailable));
+      if (productImageFile) {
+        payload.append('image', productImageFile);
+      }
 
       try {
         if (editingItem) {
-          await updateFood({
+          const result = await updateFood({
             id: editingItem.id,
             body: payload,
           }).unwrap();
+          const apiPayload = (result as any)?.data ?? result;
           setLocalProducts(prev =>
             prev.map(prod =>
-              prod.id === editingItem.id
-                ? {
-                  ...prod,
+              prod.id === editingItem.id ? {
+                ...prod,
+                ...(apiPayload ? mapProduct(apiPayload, 0) : {
                   name: title,
                   description,
-                  image: image || prod.image,
                   calories,
                   isAvailable: productIsAvailable,
-                }
+                }),
+              }
                 : prod
             )
           );
@@ -204,7 +263,7 @@ export function Inventory() {
                 description: description || 'Description unavailable.',
                 price: FIXED_PRICE,
                 originalPrice: 0,
-                image: image || '',
+                image: '',
                 category: selectedCategory.name,
                 categoryId: selectedCategory.id,
                 calories,
@@ -235,30 +294,40 @@ export function Inventory() {
     }
 
     try {
+      const payload = new FormData();
+      payload.append('categoryName', title);
+      payload.append('categoryStatus', String(categoryIsActive));
+      if (categoryImageFile) {
+        payload.append('image', categoryImageFile);
+      }
+
       if (editingItem) {
-        await updateCategory({
+        const result = await updateCategory({
           id: editingItem.id,
-          body: {
-            categoryName: title,
-            isActive: categoryIsActive,
-          },
+          body: payload,
         }).unwrap();
+        const apiPayload = (result as any)?.data ?? result;
         setLocalCategories(prev =>
-          prev.map(cat =>
+          prev.map((cat, index) =>
             cat.id === editingItem.id
-              ? { ...cat, name: title, isActive: categoryIsActive }
+              ? (
+                apiPayload
+                  ? mapCategory(apiPayload, index)
+                  : {
+                    ...cat,
+                    name: title,
+                    isActive: categoryIsActive,
+                    image: categoryImageFile ? cat.image : (categoryImagePreview || cat.image),
+                  }
+              )
               : cat
           )
         );
       } else {
-        const result = await createCategory({
-          categoryName: title,
-          name: title,
-          isActive: categoryIsActive,
-        }).unwrap();
-        const payload = (result as any)?.data ?? result;
+        const result = await createCategory(payload).unwrap();
+        const apiPayload = (result as any)?.data ?? result;
         setLocalCategories(prev => {
-          const mapped = payload ? mapCategory(payload, prev.length) : null;
+          const mapped = apiPayload ? mapCategory(apiPayload, prev.length) : null;
           return [
             mapped ?? {
               id: `CAT-${prev.length + 1}`,
@@ -368,7 +437,11 @@ export function Inventory() {
                 <td className="px-8 py-8">
                   <div className="flex items-center gap-6">
                     <div className={`h-14 w-14 rounded-[20px] shadow-lg flex items-center justify-center transition-all group-hover:scale-110 ${cat.isActive ? 'bg-primary shadow-primary/20 text-white' : 'bg-gray-100 text-gray-400'}`}>
-                      <Plus className="h-6 w-6" />
+                      {cat.image ? (
+                        <img src={cat.image} alt="" className="h-full w-full object-cover rounded-[20px]" />
+                      ) : (
+                        <Plus className="h-6 w-6" />
+                      )}
                     </div>
                     <div>
                       <span className={`text-xl font-black tracking-tight transition-colors ${cat.isActive ? 'text-gray-900 group-hover:text-primary' : 'text-gray-400'}`}>
@@ -513,20 +586,78 @@ export function Inventory() {
         <div className="space-y-6 py-4">
           {modalType === 'product' && (
             <div className="flex justify-center">
-              <div className="relative group cursor-pointer">
-                <div className="h-40 w-full rounded-[32px] bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden">
-                  {productImage || editingItem?.image ? (
-                    <img src={productImage || editingItem?.image} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="text-center">
-                      <Plus className="h-10 w-10 text-gray-300 mx-auto mb-2" />
-                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Upload Product Visual</p>
-                    </div>
-                  )}
-                </div>
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-[32px]">
-                  <Plus className="h-6 w-6 text-white" />
-                </div>
+              <div className="relative group cursor-pointer w-full">
+                <label htmlFor="product-image-upload" className="block">
+                  <input
+                    id="product-image-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleProductImageChange(e.target.files?.[0] ?? null)}
+                  />
+                  <div className="h-40 w-full rounded-[32px] bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden">
+                    {productImagePreview || editingItem?.image ? (
+                      <img src={productImagePreview || editingItem?.image} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="text-center">
+                        <Plus className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Upload Product Visual</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-[32px]">
+                    <Plus className="h-6 w-6 text-white" />
+                  </div>
+                </label>
+                {productImageFile && (
+                  <div className="mt-2 text-[10px] font-black text-gray-500 uppercase tracking-widest truncate text-center">
+                    {productImageFile.name}
+                  </div>
+                )}
+                {!productImageFile && !editingItem?.image && (
+                  <div className="mt-2 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
+                    Supported: JPG, PNG, WEBP
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {modalType === 'category' && (
+            <div className="flex justify-center">
+              <div className="relative group cursor-pointer w-full">
+                <label htmlFor="category-image-upload" className="block">
+                  <input
+                    id="category-image-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleCategoryImageChange(e.target.files?.[0] ?? null)}
+                  />
+                  <div className="h-40 w-full rounded-[32px] bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden">
+                    {categoryImagePreview || editingItem?.image ? (
+                      <img src={categoryImagePreview || editingItem?.image} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="text-center">
+                        <Plus className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Upload Category Visual</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-[32px]">
+                    <Plus className="h-6 w-6 text-white" />
+                  </div>
+                </label>
+                {categoryImageFile && (
+                  <div className="mt-2 text-[10px] font-black text-gray-500 uppercase tracking-widest truncate text-center">
+                    {categoryImageFile.name}
+                  </div>
+                )}
+                {!categoryImageFile && !editingItem?.image && (
+                  <div className="mt-2 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">
+                    Supported: JPG, PNG, WEBP
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -578,13 +709,6 @@ export function Inventory() {
                     onChange={(checked) => setProductIsAvailable(checked)}
                   />
                 </div>
-
-                <Input
-                  label="Image URL"
-                  value={productImage}
-                  placeholder="https://..."
-                  onChange={(e) => setProductImage(e.target.value)}
-                />
 
                 <Input
                   label="Calories (kcal)"

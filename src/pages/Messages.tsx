@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, Send, Paperclip, Smile, MoreVertical, Phone, Video } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -34,12 +34,41 @@ export function Messages() {
     return fallback;
   };
 
+  const apiAssetBase = String(import.meta.env.VITE_API_BASE_URL || '').replace(/\/api\/v1\/?$/, '');
+  const normalizeImageUrl = (value?: string | null) => {
+    const raw = (value || '').trim();
+    if (!raw) return null;
+    if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('data:') || raw.startsWith('blob:')) {
+      return raw;
+    }
+    const normalizedPath = raw.startsWith('/') ? raw : `/${raw}`;
+    if (!apiAssetBase) return normalizedPath;
+    return `${apiAssetBase.replace(/\/$/, '')}${normalizedPath}`;
+  };
+
+  const getConversationPartner = (chat: any) => {
+    if (!chat) return null;
+
+    const counterpart = chat?.counterpart;
+    if (counterpart?.id && (!currentUserId || counterpart.id !== currentUserId)) {
+      return counterpart;
+    }
+
+    const participants = [chat?.admin, chat?.customer, chat?.provider].filter(Boolean);
+    const partner = participants.find((participant: any) =>
+      participant?.id && (!currentUserId || participant.id !== currentUserId)
+    );
+
+    return partner || participants[0] || null;
+  };
+
   const conversations = useMemo(() => data?.conversations ?? [], [data]);
   const filteredConversations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return conversations;
     return conversations.filter((chat: any) => {
-      const name = chat?.customer?.profile?.fullName || chat?.customer?.email || '';
+      const partner = getConversationPartner(chat);
+      const name = partner?.profile?.fullName || partner?.email || '';
       const message = chat?.lastMessage?.content || '';
       return `${name} ${message}`.toLowerCase().includes(term);
     });
@@ -99,8 +128,10 @@ export function Messages() {
     !isConversationError &&
     displayMessages.length === 0;
 
-  const getDisplayName = (chat: any) =>
-    chat?.customer?.profile?.fullName || chat?.customer?.email || 'Customer';
+  const getDisplayName = (chat: any) => {
+    const partner = getConversationPartner(chat);
+    return partner?.profile?.fullName || partner?.email || 'Admin';
+  };
 
   const getAvatarFallback = (chat: any) => {
     const name = getDisplayName(chat);
@@ -108,14 +139,12 @@ export function Messages() {
   };
 
   const resolveReceiverId = (chat: any) => {
-    if (!chat) return '';
-    const customerId = chat.customerId;
-    const providerId = chat.providerId;
-    if (currentUserId && customerId && providerId) {
-      return currentUserId === customerId ? providerId : customerId;
-    }
-    return customerId || providerId || '';
+    const partner = getConversationPartner(chat);
+    return partner?.id || '';
   };
+
+  const getPartnerAvatarSrc = (chat: any) =>
+    normalizeImageUrl(getConversationPartner(chat)?.profile?.profilePicture || null);
 
   const handleSendMessage = async () => {
     if (!currentChat) return;
@@ -186,7 +215,7 @@ export function Messages() {
                 className={`w-full p-4 flex items-start gap-3 hover:bg-gray-50 transition-colors text-left border-b border-gray-50 ${activeChat === chat.id ? 'bg-orange-50/50' : ''}`}
               >
                 <Avatar
-                  src={chat?.customer?.profile?.profilePicture || null}
+                  src={getPartnerAvatarSrc(chat) || undefined}
                   fallback={getAvatarFallback(chat)}
                   status="offline"
                 />
@@ -221,7 +250,7 @@ export function Messages() {
             <div className="h-16 px-6 border-b border-gray-100 bg-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Avatar
-                  src={currentChat?.customer?.profile?.profilePicture || null}
+                  src={getPartnerAvatarSrc(currentChat) || undefined}
                   fallback={getAvatarFallback(currentChat)}
                   status="offline"
                 />
@@ -271,7 +300,7 @@ export function Messages() {
                       )}
                       {msg.attachmentUrl && (
                         <img
-                          src={msg.attachmentUrl}
+                          src={normalizeImageUrl(msg.attachmentUrl) || undefined}
                           alt="Attachment"
                           className="mt-2 max-h-60 w-full rounded-xl object-cover"
                         />

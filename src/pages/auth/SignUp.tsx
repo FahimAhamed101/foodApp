@@ -1,13 +1,13 @@
+import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Select } from '../../components/ui/Select';
 import logo from '../../assets/logo.png';
 
 export function SignUp() {
   const navigate = useNavigate();
-  const handleSignUp = (e: React.FormEvent) => {
+  const handleSignUp = (e: FormEvent) => {
     e.preventDefault();
     navigate('/onboarding');
   };

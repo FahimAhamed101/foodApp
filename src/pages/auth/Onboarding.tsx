@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +9,8 @@ import { Upload, Clock, MapPin, CheckCircle } from 'lucide-react';
 export function Onboarding() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [cuisineType, setCuisineType] = useState('');
+  const [selectedState, setSelectedState] = useState('');
   const totalSteps = 4;
   const handleNext = () => {
     if (step < totalSteps) {
@@ -62,7 +64,7 @@ export function Onboarding() {
           }, {
             value: 'american',
             label: 'American'
-          }]} value="" onChange={() => {}} />
+          }]} value={cuisineType} onChange={setCuisineType} />
             </div>
           </div>}
 
@@ -92,7 +94,7 @@ export function Onboarding() {
             }, {
               value: 'TX',
               label: 'Texas'
-            }]} value="" onChange={() => {}} />
+            }]} value={selectedState} onChange={setSelectedState} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <Input label="Zip Code" placeholder="90210" />

@@ -20,6 +20,9 @@ const extractData = (response: any) => {
   return response;
 };
 
+const isFormDataPayload = (value: unknown): value is FormData =>
+  typeof FormData !== 'undefined' && value instanceof FormData;
+
 export const providerApi = createApi({
   reducerPath: 'providerApi',
   baseQuery: fetchBaseQuery({
@@ -69,7 +72,7 @@ export const providerApi = createApi({
     }),
     submitRestaurantInfo: builder.mutation<any, FormData>({
       query: (body) => ({
-        url: '/api/v1/provider/profile/me',
+        url: '/api/v1/provider/onboarding/restaurant-info',
         method: 'POST',
         body,
       }),
@@ -97,7 +100,7 @@ export const providerApi = createApi({
     }),
     sendChatMessage: builder.mutation<any, FormData>({
       query: (body) => ({
-        url: '/api/v1/chat/message/customer-to-provider',
+        url: '/api/v1/chat/message/provider-to-admin',
         method: 'POST',
         body,
       }),
@@ -169,12 +172,13 @@ export const providerApi = createApi({
         const page = params?.page ?? 1;
         const limit = params?.limit ?? 10;
         const status = params?.status;
-        const url = status && status !== 'all' ? `/api/v1/provider/orders/ready/${status}` : '/api/v1/provider/orders/ready';
+        const isReadyOnly = status === 'ready';
         return {
-          url,
+          url: isReadyOnly ? '/api/v1/provider/orders/ready' : '/api/v1/provider/orders',
           params: {
             page,
             limit,
+            ...(status && status !== 'all' && !isReadyOnly ? { status } : {}),
             orderId: params?.orderId,
             customerName: params?.customerName,
           },
@@ -199,7 +203,7 @@ export const providerApi = createApi({
           };
           const action = statusMap[status] || 'accept';
           return {
-            url: `/orders/${orderId}/${action}`,
+            url: `/api/v1/orders/${orderId}/${action}`,
             method: 'PATCH',
           };
         },
@@ -240,8 +244,16 @@ export const providerApi = createApi({
       transformResponse: extractData,
       providesTags: ['Categories'],
     }),
-    createCategory: builder.mutation<any, Partial<{ categoryName: string; name: string; description: string; image: string; isActive: boolean; categoryStatus: boolean }>>({
+    createCategory: builder.mutation<any, any>({
       query: (body) => {
+        if (isFormDataPayload(body)) {
+          return {
+            url: '/api/v1/categories',
+            method: 'POST',
+            body,
+          };
+        }
+
         const payload = body || {};
         const { categoryName, name, isActive, categoryStatus, ...rest } = payload;
         const resolvedName = categoryName ?? name;
@@ -260,6 +272,14 @@ export const providerApi = createApi({
     }),
     updateCategory: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => {
+        if (isFormDataPayload(body)) {
+          return {
+            url: `/api/v1/categories/${id}`,
+            method: 'PATCH',
+            body,
+          };
+        }
+
         const payload = body || {};
         const { categoryName, name, isActive, categoryStatus, ...rest } = payload;
         const resolvedName = categoryName ?? name;
@@ -308,7 +328,7 @@ export const providerApi = createApi({
     }),
     updateFood: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => ({
-        url: `/foods/${id}`,
+        url: `/api/v1/foods/${id}`,
         method: 'PATCH',
         body,
       }),
@@ -316,7 +336,7 @@ export const providerApi = createApi({
     }),
     deleteFood: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/foods/${id}`,
+        url: `/api/v1/foods/${id}`,
         method: 'DELETE',
       }),
       invalidatesTags: ['Foods'],
@@ -351,7 +371,7 @@ export const providerApi = createApi({
     }),
     updateReview: builder.mutation<any, { reviewId: string; body: any }>({
       query: ({ reviewId, body }) => ({
-        url: `/reviews/${reviewId}`,
+        url: `/api/v1/reviews/${reviewId}`,
         method: 'PATCH',
         body,
       }),
@@ -359,7 +379,7 @@ export const providerApi = createApi({
     }),
     deleteReview: builder.mutation<any, { reviewId: string }>({
       query: ({ reviewId }) => ({
-        url: `/reviews/${reviewId}`,
+        url: `/api/v1/reviews/${reviewId}`,
         method: 'DELETE',
       }),
       invalidatesTags: ['Reviews'],

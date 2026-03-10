@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Search, Filter, Plus, Edit2, Trash2, Clock } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -13,6 +13,7 @@ export function Menu() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [newItemCategory, setNewItemCategory] = useState('');
 
   const { data: foodsData } = useGetFoodsQuery({ page: 1, limit: 200 });
   const { data: categoriesData } = useGetCategoriesQuery();
@@ -182,7 +183,7 @@ export function Menu() {
             <Select label="Category" options={categories.filter(c => c !== 'All').map(c => ({
             label: c,
             value: c
-          }))} value="" onChange={() => {}} />
+          }))} value={newItemCategory} onChange={setNewItemCategory} />
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Description

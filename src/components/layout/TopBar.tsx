@@ -39,7 +39,7 @@ export function TopBar({
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
-    .map(part => part[0])
+    .map((part: string) => part[0])
     .join('') || 'NA';
 
   const notifRef = useRef<HTMLDivElement>(null);
