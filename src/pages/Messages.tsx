@@ -4,6 +4,9 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { useGetChatConversationQuery, useGetChatConversationsQuery, useSendChatMessageMutation } from '../services/providerApi';
+
+const FALLBACK_ADMIN_CHAT_ID = '__admin_support__';
+
 export function Messages() {
   const [activeChat, setActiveChat] = useState<string | null>(null);
   const [messageText, setMessageText] = useState('');
@@ -18,7 +21,7 @@ export function Messages() {
     isError: isConversationError,
     error: conversationError,
     refetch: refetchConversation,
-  } = useGetChatConversationQuery(activeChat ?? '', { skip: !activeChat });
+  } = useGetChatConversationQuery(activeChat ?? '', { skip: !activeChat || activeChat === FALLBACK_ADMIN_CHAT_ID });
   const [sendChatMessage, { isLoading: isSending }] = useSendChatMessageMutation();
 
   const resolveErrorMessage = (err: unknown, fallback: string) => {
@@ -63,27 +66,54 @@ export function Messages() {
   };
 
   const conversations = useMemo(() => data?.conversations ?? [], [data]);
+  const adminSupportConversation = useMemo(
+    () => ({
+      id: FALLBACK_ADMIN_CHAT_ID,
+      status: 'ACTIVE',
+      unreadCount: 0,
+      lastMessage: null,
+      lastMessageAt: null,
+      createdAt: null,
+      updatedAt: null,
+      messages: [],
+      counterpart: null,
+      admin: {
+        id: '',
+        role: 'ADMIN',
+        email: 'support@admin.local',
+        profile: {
+          fullName: 'Admin Support',
+          profilePicture: null,
+        },
+      },
+    }),
+    []
+  );
+  const displayConversations = useMemo(
+    () => (conversations.length > 0 ? conversations : [adminSupportConversation]),
+    [conversations, adminSupportConversation]
+  );
   const filteredConversations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return conversations;
-    return conversations.filter((chat: any) => {
+    if (!term) return displayConversations;
+    return displayConversations.filter((chat: any) => {
       const partner = getConversationPartner(chat);
       const name = partner?.profile?.fullName || partner?.email || '';
       const message = chat?.lastMessage?.content || '';
       return `${name} ${message}`.toLowerCase().includes(term);
     });
-  }, [conversations, searchTerm]);
+  }, [displayConversations, searchTerm]);
 
   useEffect(() => {
-    if (!activeChat && conversations.length > 0) {
-      setActiveChat(conversations[0].id);
+    if (!activeChat && displayConversations.length > 0) {
+      setActiveChat(displayConversations[0].id);
     }
-  }, [activeChat, conversations]);
+  }, [activeChat, displayConversations]);
 
   const currentChat =
     conversationDetail?.id === activeChat
       ? conversationDetail
-      : conversations.find((c: any) => c.id === activeChat);
+      : displayConversations.find((c: any) => c.id === activeChat);
 
   const formatTimestamp = (value?: string) => {
     if (!value) return '';
@@ -153,15 +183,18 @@ export function Messages() {
       setSendError('Message cannot be empty.');
       return;
     }
+    const isFallbackAdminChat = currentChat.id === FALLBACK_ADMIN_CHAT_ID;
     const receiverId = resolveReceiverId(currentChat);
-    if (!receiverId) {
+    if (!receiverId && !isFallbackAdminChat) {
       setSendError('Unable to determine message recipient.');
       return;
     }
     setSendError('');
     try {
       const formData = new FormData();
-      formData.append('receiverId', receiverId);
+      if (receiverId) {
+        formData.append('receiverId', receiverId);
+      }
       formData.append('text', trimmed);
       if (attachment) {
         formData.append('image', attachment);
@@ -169,8 +202,13 @@ export function Messages() {
       await sendChatMessage(formData).unwrap();
       setMessageText('');
       setAttachment(null);
-      refetchConversation();
+      if (!isFallbackAdminChat) {
+        refetchConversation();
+      }
       refetchConversations();
+      if (isFallbackAdminChat) {
+        setActiveChat(null);
+      }
     } catch (err) {
       setSendError(resolveErrorMessage(err, 'Unable to send message.'));
     }

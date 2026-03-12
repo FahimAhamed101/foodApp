@@ -21,6 +21,7 @@ export function Register() {
     const [stateName, setStateName] = useState('');
     const [zipCode, setZipCode] = useState('');
     const [cuisine, setCuisine] = useState('');
+    const [cityTax, setCityTax] = useState('');
     const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
     const [isLocating, setIsLocating] = useState(false);
     const [verificationToken, setVerificationToken] = useState<string | null>(null);
@@ -240,8 +241,14 @@ export function Register() {
     // Step 4: Restaurant Info
     const handleInfoSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (restaurantName && phone && address) {
+        if (restaurantName && phone && address && cityTax) {
             setError('');
+            const parsedCityTax = Number(cityTax);
+            if (!Number.isFinite(parsedCityTax) || parsedCityTax < 0 || parsedCityTax > 100) {
+                setError('City tax must be a valid number between 0 and 100.');
+                return;
+            }
+
             const resolvedCoordinates = await resolveCoordinates();
             if (!resolvedCoordinates) {
                 setError('Unable to determine location. Please allow location access or verify your address.');
@@ -262,6 +269,7 @@ export function Register() {
             if (city) formData.append('city', city);
             if (stateName) formData.append('state', stateName);
             if (zipCode) formData.append('zipCode', zipCode);
+            formData.append('cityTax', parsedCityTax.toFixed(2));
             const cuisineValue = cuisine.trim();
             if (cuisineValue) {
                 const payload = cuisineValue.startsWith('[')
@@ -281,7 +289,7 @@ export function Register() {
                 setError(resolveErrorMessage(err, 'Unable to save restaurant info.'));
             }
         } else {
-            setError('Please fill in all fields.');
+            setError('Please fill in all required fields.');
         }
     };
 
@@ -571,6 +579,20 @@ export function Register() {
                                         value={cuisine}
                                         onChange={(e) => setCuisine(e.target.value)}
                                         placeholder="Cuisine (comma separated, optional)"
+                                        className="w-full bg-gray-50/50 border border-gray-100 rounded-3xl py-5 pl-14 pr-6 text-sm font-bold focus:bg-white focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all outline-none"
+                                    />
+                                </div>
+                                <div className="relative group">
+                                    <FileText className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-300 group-focus-within:text-primary transition-colors" />
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        step="0.01"
+                                        required
+                                        value={cityTax}
+                                        onChange={(e) => setCityTax(e.target.value)}
+                                        placeholder="City Tax (%)"
                                         className="w-full bg-gray-50/50 border border-gray-100 rounded-3xl py-5 pl-14 pr-6 text-sm font-bold focus:bg-white focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all outline-none"
                                     />
                                 </div>
