@@ -32,7 +32,7 @@ export function TopBar({
     profile?.name ||
     profile?.restaurantName ||
     'User';
-  const displayRole = profile?.role || profile?.userType || 'Admin';
+  const displayRole = profile?.role || profile?.userType || 'Provider';
   const displayEmail = profile?.email || '';
   const avatarSrc = profile?.avatar || profile?.photo || profile?.image || '';
   const avatarFallback = displayName

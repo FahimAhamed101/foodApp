@@ -158,8 +158,8 @@ export function Login() {
                     <div className="inline-flex p-4 bg-white rounded-[32px] mb-6 shadow-xl ring-1 ring-gray-100 items-center justify-center">
                         <img src={logo} alt="DineFive" className="h-12 w-12 object-contain" />
                     </div>
-                    <h1 className="text-4xl font-black text-gray-900 tracking-tighter">Admin Portal</h1>
-                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-2">DineFive Enterprise</p>
+                    <h1 className="text-4xl font-black text-gray-900 tracking-tighter">Provider Portal</h1>
+                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-2">DineFive Provider Hub</p>
                 </div>
 
                 <Card className="p-10 border-none shadow-2xl shadow-gray-200/50 bg-white/80 backdrop-blur-xl rounded-[48px]">
@@ -191,7 +191,7 @@ export function Login() {
                                         required
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="admin@foodsaver.com"
+                                        placeholder="provider@restaurant.com"
                                         className="w-full bg-gray-50/50 border border-gray-100 rounded-3xl py-5 pl-14 pr-6 text-sm font-bold focus:bg-white focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all outline-none"
                                     />
                                 </div>
@@ -271,7 +271,7 @@ export function Login() {
                                         required
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="Enter Admin Email"
+                                        placeholder="Enter Provider Email"
                                         className="w-full bg-gray-50/50 border border-gray-100 rounded-3xl py-5 pl-14 pr-6 text-sm font-bold focus:bg-white focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all outline-none"
                                     />
                                 </div>
@@ -433,7 +433,7 @@ export function Login() {
                 </Card>
 
                 <p className="text-center mt-8 text-[10px] font-black text-gray-300 uppercase tracking-widest">
-                    DineFive Dashboard
+                    DineFive Provider Dashboard
                 </p>
             </div>
         </div>

@@ -346,8 +346,8 @@ export function Register() {
                     <div className="inline-flex p-4 bg-white rounded-[32px] mb-6 shadow-xl ring-1 ring-gray-100 items-center justify-center">
                         <img src={logo} alt="DineFive" className="h-12 w-12 object-contain" />
                     </div>
-                    <h1 className="text-4xl font-black text-gray-900 tracking-tighter">Partner Registration</h1>
-                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-2">DineFive Enterprise</p>
+                    <h1 className="text-4xl font-black text-gray-900 tracking-tighter">Provider Portal</h1>
+                    <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-2">DineFive Provider Registration</p>
                 </div>
 
                 <Card className="p-10 border-none shadow-2xl shadow-gray-200/50 bg-white/80 backdrop-blur-xl rounded-[48px]">
