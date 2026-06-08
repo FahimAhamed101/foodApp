@@ -305,7 +305,7 @@ export function Dashboard() {
                     </td>
                     <td className="px-8 py-6">
                       <Badge variant={
-                        order.status === 'completed' ? 'success' :
+                        order.status === 'completed' || order.status === 'picked_up' ? 'success' :
                           order.status === 'cancelled' ? 'destructive' : 'warning'
                       } className="capitalize text-[10px] font-black px-3 py-1">
                         {order.status}

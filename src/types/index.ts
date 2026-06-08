@@ -40,7 +40,7 @@ export interface Order {
   customerPhone?: string;
   customerEmail?: string;
   date: string;
-  status: 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
+  status: 'pending' | 'preparing' | 'ready' | 'picked_up' | 'completed' | 'cancelled';
   items: OrderItem[];
   subtotal: number;
   tax: number;

@@ -192,12 +192,13 @@ export const providerApi = createApi({
       transformResponse: extractData,
       providesTags: (_result, _error, orderId) => [{ type: 'Order', id: orderId }],
     }),
-    updateOrderStatus: builder.mutation<any, { orderId: string; status: 'preparing' | 'ready' | 'completed' | 'cancelled' }>(
+    updateOrderStatus: builder.mutation<any, { orderId: string; status: 'preparing' | 'ready' | 'picked_up' | 'completed' | 'cancelled' }>(
       {
         query: ({ orderId, status }) => {
           const statusMap: Record<string, string> = {
             preparing: 'accept',
             ready: 'ready',
+            picked_up: 'pickup',
             completed: 'complete',
             cancelled: 'cancel',
           };
@@ -207,6 +208,18 @@ export const providerApi = createApi({
             method: 'PATCH',
           };
         },
+        invalidatesTags: (_result, _error, arg) => [
+          'Orders',
+          { type: 'Order', id: arg.orderId },
+        ],
+      }
+    ),
+    sendOrderNotification: builder.mutation<any, { orderId: string; type: 'pickup' | 'completed' }>(
+      {
+        query: ({ orderId, type }) => ({
+          url: `/api/v1/orders/${orderId}/${type === 'pickup' ? 'notify-pickup' : 'notify-complete'}`,
+          method: 'PATCH',
+        }),
         invalidatesTags: (_result, _error, arg) => [
           'Orders',
           { type: 'Order', id: arg.orderId },
@@ -452,6 +465,7 @@ export const {
   useGetProviderOrdersQuery,
   useGetOrderByIdQuery,
   useUpdateOrderStatusMutation,
+  useSendOrderNotificationMutation,
   useGetProviderPaymentsOverviewQuery,
   useGetProviderPaymentsHistoryQuery,
   useSearchProviderPaymentsQuery,

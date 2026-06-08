@@ -4,15 +4,17 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { useNavigate } from 'react-router-dom';
-import { useGetProviderOrdersQuery } from '../services/providerApi';
+import { useGetProviderOrdersQuery, useSendOrderNotificationMutation } from '../services/providerApi';
 import { mapOrders } from '../utils/apiMappers';
 
 export function Orders() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [notifyingOrderId, setNotifyingOrderId] = useState<string | null>(null);
 
   const { data: ordersData } = useGetProviderOrdersQuery({ page: 1, limit: 200 });
+  const [sendOrderNotification] = useSendOrderNotificationMutation();
 
   const orders = useMemo(() => {
     return mapOrders(ordersData);
@@ -24,6 +26,7 @@ export function Orders() {
       Pending: orders.filter(o => o.status === 'pending').length,
       Preparing: orders.filter(o => o.status === 'preparing').length,
       Ready: orders.filter(o => o.status === 'ready').length,
+      PickedUp: orders.filter(o => o.status === 'picked_up').length,
       Completed: orders.filter(o => o.status === 'completed').length,
       Cancelled: orders.filter(o => o.status === 'cancelled').length,
     };
@@ -31,14 +34,27 @@ export function Orders() {
 
   const filteredOrders = useMemo(() => {
     return orders.filter(order => {
-      const matchesStatus = activeTab === 'All' || order.status.toLowerCase() === activeTab.toLowerCase();
+      const normalizedActiveTab = activeTab.toLowerCase().replace(/\s+/g, '_');
+      const matchesStatus = activeTab === 'All' || order.status.toLowerCase() === normalizedActiveTab;
       const matchesSearch = order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         order.customerName.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesStatus && matchesSearch;
     });
   }, [activeTab, searchQuery, orders]);
 
-  const statusList = ['All', 'Pending', 'Preparing', 'Ready', 'Completed', 'Cancelled'] as const;
+  const statusList = ['All', 'Pending', 'Preparing', 'Ready', 'Picked Up', 'Completed', 'Cancelled'] as const;
+
+  const handleSendNotification = async (
+    orderId: string,
+    type: 'pickup' | 'completed',
+  ) => {
+    try {
+      setNotifyingOrderId(orderId);
+      await sendOrderNotification({ orderId, type }).unwrap();
+    } finally {
+      setNotifyingOrderId(null);
+    }
+  };
 
   return (
     <div className="space-y-8 pb-12">
@@ -79,6 +95,7 @@ export function Orders() {
               {status === 'Pending' && <CircleDashed className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-orange-400'}`} />}
               {status === 'Preparing' && <Truck className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-blue-400'}`} />}
               {status === 'Ready' && <PackageCheck className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-green-400'}`} />}
+              {status === 'Picked Up' && <CheckCircle2 className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-emerald-500'}`} />}
               {status === 'Completed' && <CheckCircle2 className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-green-600'}`} />}
               {status === 'Cancelled' && <XCircle className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-red-400'}`} />}
               {status === 'All' && <ShoppingBag className={`h-5 w-5 ${activeTab === status ? 'text-white' : 'text-gray-400'}`} />}
@@ -87,10 +104,11 @@ export function Orders() {
             <div className="flex items-baseline gap-1 mt-1">
               <span className={`text-3xl font-black ${activeTab === status ? 'text-white' : 'text-gray-900'}`}>
                 {status === 'All' ? orderStats.All :
-                  status === 'Pending' ? orderStats.Pending :
+                    status === 'Pending' ? orderStats.Pending :
                     status === 'Preparing' ? orderStats.Preparing :
                       status === 'Ready' ? orderStats.Ready :
-                        status === 'Completed' ? orderStats.Completed : orderStats.Cancelled}
+                        status === 'Picked Up' ? orderStats.PickedUp :
+                          status === 'Completed' ? orderStats.Completed : orderStats.Cancelled}
               </span>
               {activeTab === status && <div className="absolute top-2 right-2 p-1 bg-white/20 rounded-full"><CheckCircle2 className="h-4 w-4 text-white" /></div>}
             </div>
@@ -153,21 +171,40 @@ export function Orders() {
                   </td>
                   <td className="px-8 py-6">
                     <Badge variant={
-                      order.status === 'completed' ? 'success' :
+                      order.status === 'completed' || order.status === 'picked_up' ? 'success' :
                         order.status === 'cancelled' ? 'destructive' : 'warning'
                     } className="capitalize text-[10px] font-black px-4 py-1.5 rounded-xl shadow-sm uppercase tracking-widest">
                       {order.status}
                     </Badge>
                   </td>
                   <td className="px-8 py-6 text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-12 w-12 rounded-2xl bg-gray-50 hover:bg-white shadow-xl shadow-gray-200/50 text-gray-400 hover:text-primary border border-gray-100 hover:border-primary/20 transition-all opacity-100"
-                      onClick={() => navigate(`/orders/${order.id}`)}
-                    >
-                      <Eye className="h-6 w-6" />
-                    </Button>
+                    <div className="flex items-center justify-end gap-3">
+                      <Button
+                        size="sm"
+                        className="h-10 rounded-2xl px-4 font-black uppercase tracking-widest text-[10px]"
+                        onClick={() => handleSendNotification(order.id, 'pickup')}
+                        disabled={notifyingOrderId === order.id}
+                      >
+                        {notifyingOrderId === order.id ? 'Sending...' : 'Order Pickup'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-10 rounded-2xl px-4 font-black uppercase tracking-widest text-[10px]"
+                        onClick={() => handleSendNotification(order.id, 'completed')}
+                        disabled={notifyingOrderId === order.id}
+                      >
+                        {notifyingOrderId === order.id ? 'Sending...' : 'Order Complete'}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-12 w-12 rounded-2xl bg-gray-50 hover:bg-white shadow-xl shadow-gray-200/50 text-gray-400 hover:text-primary border border-gray-100 hover:border-primary/20 transition-all opacity-100"
+                        onClick={() => navigate(`/orders/${order.id}`)}
+                      >
+                        <Eye className="h-6 w-6" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               )) : (

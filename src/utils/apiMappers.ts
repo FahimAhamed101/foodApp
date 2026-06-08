@@ -55,7 +55,8 @@ const mapOrderStatus = (raw?: string): Order['status'] => {
   if (['pending', 'placed', 'awaiting'].includes(value)) return 'pending';
   if (['preparing', 'accepted', 'processing'].includes(value)) return 'preparing';
   if (['ready', 'ready_for_pickup', 'ready-for-pickup'].includes(value)) return 'ready';
-  if (['completed', 'picked_up', 'picked-up', 'delivered'].includes(value)) return 'completed';
+  if (['picked_up', 'picked-up'].includes(value)) return 'picked_up';
+  if (['completed', 'delivered'].includes(value)) return 'completed';
   if (['cancelled', 'canceled'].includes(value)) return 'cancelled';
   return 'pending';
 };
@@ -85,7 +86,14 @@ export const mapOrder = (api: any, index = 0): Order => {
     image: normalizeAssetUrl(item?.image || item?.photo || ''),
   }));
 
-  const total = toNumber(api?.total || api?.totalPrice || api?.amount || 0);
+  const total = toNumber(
+    api?.total ||
+    api?.totalAmount ||
+    api?.totalPrice ||
+    api?.amount ||
+    api?.subtotal ||
+    0
+  );
   const subtotal = toNumber(api?.subtotal || api?.subTotal || total);
   const tax = toNumber(api?.tax || api?.vat || 0);
   const platformFee = toNumber(api?.platformFee || api?.fee || 0);

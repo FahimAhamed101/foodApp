@@ -146,7 +146,8 @@ export function OrderDetail() {
     { label: 'Order Placed', status: 'pending', icon: CircleDashed, desc: 'Awaiting restaurant confirmation' },
     { label: 'Preparing', status: 'preparing', icon: Truck, desc: 'Chef is preparing your food' },
     { label: 'Ready for Pickup', status: 'ready', icon: PackageCheck, desc: 'Order is ready at the counter' },
-    { label: 'Picked Up', status: 'completed', icon: CheckCircle2, desc: 'Enjoy your meal!' }
+    { label: 'Picked Up', status: 'picked_up', icon: CheckCircle2, desc: 'Customer picked up the order' },
+    { label: 'Completed', status: 'completed', icon: CheckCircle2, desc: 'Order flow finished' }
   ];
 
   const currentStep = useMemo(() => {
@@ -185,7 +186,7 @@ export function OrderDetail() {
                 Order #{order.id}
               </h1>
               <Badge variant={
-                order.status === 'completed' ? 'success' :
+                order.status === 'completed' || order.status === 'picked_up' ? 'success' :
                   order.status === 'cancelled' ? 'destructive' : 'warning'
               } className="capitalize rounded-xl px-4 py-1.5 font-black text-[10px] uppercase tracking-widest shadow-sm">
                 {order.status}
@@ -352,25 +353,34 @@ export function OrderDetail() {
                     size="sm"
                     className={`w-full h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all ${order.status === 'preparing' ? 'shadow-lg shadow-primary/20 scale-[1.02]' : ''}`}
                     onClick={() => handleStatusUpdate('preparing')}
-                    disabled={order.status === 'cancelled' || order.status === 'completed'}
+                    disabled={order.status === 'cancelled' || order.status === 'picked_up' || order.status === 'completed'}
                   >
-                    Set Preparing
+                    Confirm Order
                   </Button>
                   <Button
                     variant={order.status === 'ready' ? 'primary' : 'outline'}
                     size="sm"
                     className={`w-full h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all ${order.status === 'ready' ? 'shadow-lg shadow-primary/20 scale-[1.02]' : ''}`}
                     onClick={() => handleStatusUpdate('ready')}
-                    disabled={order.status === 'cancelled' || order.status === 'completed'}
+                    disabled={order.status === 'cancelled' || order.status === 'picked_up' || order.status === 'completed'}
                   >
                     Set Ready
+                  </Button>
+                  <Button
+                    variant={order.status === 'picked_up' ? 'primary' : 'outline'}
+                    size="sm"
+                    className={`w-full h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all ${order.status === 'picked_up' ? 'shadow-lg shadow-primary/20 scale-[1.02]' : ''}`}
+                    onClick={() => handleStatusUpdate('picked_up')}
+                    disabled={order.status === 'cancelled' || order.status === 'completed'}
+                  >
+                    Mark Picked Up
                   </Button>
                   <Button
                     variant={order.status === 'completed' ? 'primary' : 'outline'}
                     size="sm"
                     className={`w-full h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all ${order.status === 'completed' ? 'shadow-lg shadow-primary/20 scale-[1.02]' : ''}`}
                     onClick={() => handleStatusUpdate('completed')}
-                    disabled={order.status === 'cancelled'}
+                    disabled={order.status !== 'picked_up' && order.status !== 'completed'}
                   >
                     Order Completed
                   </Button>
